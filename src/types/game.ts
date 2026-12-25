@@ -30,6 +30,13 @@ export interface EnemyDefinition {
   icon: string;
   description: string;
   abilityName: string;
+  skillDetails?: {
+    skillName: string;
+    cooldown?: string;
+    effect: string;
+    dangerLevel?: 'CRITICAL' | 'HIGH' | 'MEDIUM';
+    evadeTip?: string;
+  };
 }
 
 export interface ActiveStatusEffect {
@@ -43,8 +50,8 @@ export interface PlayerStats {
   attackPoints: number;   // 0~30
   moveSpeed: number;      // 7-2: level * 1.7%
   moveSpeedPoints: number;// 0~30
-  maxHp: number;          // 7-3: level * 1.2%
-  maxHpPoints: number;    // 0~30
+  maxHp: number;          // 7-3: baseHp + maxHpPoints * 0.5
+  maxHpPoints: number;    // 0~10 (+0.5 slots per stat)
   attackSpeed: number;    // 7-4: level * 1.3%
   attackSpeedPoints: number; // 0~30
   range: number;          // 7-5: level * 1.1%
@@ -64,6 +71,9 @@ export interface SkillDefinition {
   probability: number; // percentage weight out of 100
   cooldown?: number; // seconds
   damage?: number;
+  range?: string;
+  upgradeEffect?: string;
+  keyHint?: string;
   description: string;
   icon: string;
   color: string;
@@ -98,6 +108,14 @@ export interface EnemyEntity {
   cloneExpireTimer?: number;
   lastSawbladeHitTime?: number;
   hitFlashTimer?: number;
+  // 10-4 낙인 (Stigma) 상태
+  stigmaStacks?: number;
+  stigmaDotTimer?: number;
+  stigmaDotDps?: number;
+  stigmaDotIntervalTimer?: number;
+  // 10-10 사슬 (Chain) 상태
+  chainGroupId?: string;
+  chainGroupTimer?: number;
 }
 
 export interface Projectile {
@@ -181,6 +199,16 @@ export interface RankingRecord {
   clearTime: number; // in seconds (e.g. 12.35)
   playerClass: PlayerClassType | string;
   updatedAt: string;
+}
+
+export interface HardcoreClearRecord {
+  id?: string;
+  playerId: string;
+  nickname: string;
+  clearTime: number; // in seconds
+  playerClass: PlayerClassType | string;
+  clearedAt: string; // ISO timestamp
+  hasRankingRecord?: boolean;
 }
 
 export type BlueprintType = 'WEAPON' | 'SUB_TOOL' | 'SUB_ARMOR';

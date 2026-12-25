@@ -42,8 +42,8 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
 
   // Determine boss theme type (별빛과 에러만 지원)
   const getBossType = (): BossType | null => {
-    if (bossCode === '3-11' || bossName.includes('별빛')) return 'STARLIGHT';
-    if (bossCode === 'ERROR' || bossName.toUpperCase().includes('ERROR')) return 'ERROR';
+    if (bossCode === '3-11' || (bossName && bossName.includes('별빛'))) return 'STARLIGHT';
+    if (bossCode === 'ERROR' || (bossName && bossName.toUpperCase().includes('ERROR'))) return 'ERROR';
     return null;
   };
 
@@ -116,28 +116,28 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
           return {
             phaseNum: 1,
             tag: 'PHASE 1: STUN_DISRUPT',
-            desc: '피격 시 2초간 플레이어 신경 마비 (공격/이동 정지)',
+            desc: '기본 공격력 8 + 모든 공격 피격 시 2초 기절 마비',
             color: 'text-cyan-400',
           };
         case 2:
           return {
             phaseNum: 2,
             tag: 'PHASE 2: VOID_ERASURE',
-            desc: '7초 주기 필드 5개 구역 소멸 침식 (공허 즉사 구역)',
+            desc: '5초 주기 공허 구역 생성 (초당 3피해) + 공격 피격 시 2초 기절',
             color: 'text-red-400',
           };
         case 3:
           return {
             phaseNum: 3,
             tag: 'PHASE 3: SHADOW_CLOAK',
-            desc: '9초 간격 3초 투명 은신 + 피해 50% 감소 + 공격력 대폭 증폭',
+            desc: '받는 피해 40% 감소 + 공격력 20% 증가 + 3초 은신 + 피격 시 2초 기절',
             color: 'text-purple-400',
           };
         case 4:
           return {
             phaseNum: 4,
             tag: 'PHASE 4: QUANTUM_ARMOR',
-            desc: '7초 간격 4초 은신 + 피해 90% 차단 왜곡 장갑',
+            desc: '받는 피해 60% 감소 + 공격력 30% 증가 + 4초 은신 + 피격 시 2초 기절',
             color: 'text-emerald-400',
           };
         case 5:
@@ -145,7 +145,7 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
           return {
             phaseNum: 5,
             tag: 'PHASE 5: OVERFLOW_BURST',
-            desc: '5초 간격 은신 6칸 순간이동 3연속 급습 폭주!',
+            desc: '추가 피해 10% + 공격력 40% 증가 + 8칸 텔포-공격 3연속 시퀀스 + 피격 시 2초 기절',
             color: 'text-rose-400',
           };
       }
@@ -273,34 +273,9 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -20, scale: 0.95 }}
         transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-        className="w-full max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto px-2 select-none pointer-events-auto relative"
+        className="w-full max-w-lg sm:max-w-xl mx-auto px-2 select-none pointer-events-auto relative scale-90 origin-top"
       >
-        {/* Phase Transition Announcement Floating Banner */}
-        <AnimatePresence>
-          {isPhaseAlert && (
-            <motion.div
-              initial={{ opacity: 0, y: -12, scale: 0.85 }}
-              animate={{ opacity: 1, y: -32, scale: 1.05 }}
-              exit={{ opacity: 0, y: -45, scale: 0.9 }}
-              transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-              className="absolute left-1/2 -translate-x-1/2 z-40 whitespace-nowrap pointer-events-none"
-            >
-              {bossType === 'STARLIGHT' ? (
-                <div className="px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-rose-500 text-slate-950 font-black text-xs sm:text-sm tracking-wider shadow-[0_0_25px_rgba(251,191,36,0.95)] flex items-center gap-1.5 border border-white/60 animate-bounce">
-                  <Sparkles className="w-4 h-4 fill-slate-950 animate-spin" style={{ animationDuration: '4s' }} />
-                  <span>✦ {alertPhaseNumber}페이즈 돌입! 성좌 패턴 각성 ✦</span>
-                  <Sparkles className="w-4 h-4 fill-slate-950 animate-spin" style={{ animationDuration: '4s' }} />
-                </div>
-              ) : (
-                <div className="px-4 py-1 rounded-md bg-red-600 text-black font-mono font-black text-xs sm:text-sm tracking-wider shadow-[0_0_25px_rgba(239,68,68,0.95),0_0_15px_rgba(6,182,212,0.9)] flex items-center gap-1.5 border-2 border-cyan-400 animate-pulse">
-                  <Zap className="w-4 h-4 fill-black text-cyan-300" />
-                  <span>⚠️ [CRITICAL KERNEL PANIC] PHASE {alertPhaseNumber} OVERFLOW! ⚠️</span>
-                  <Bug className="w-4 h-4 text-black animate-spin" style={{ animationDuration: '3s' }} />
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Phase Transition Announcement Floating Banner 비활성화 */}
 
         {/* ========================================================================= */}
         {/* 1. STARLIGHT THEME (별빛 - 별장식 & 코스믹 우주 테마 + 반짝이는 오버레이) */}
@@ -334,7 +309,7 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
             <div className="relative flex items-center justify-between gap-2 mb-2 z-10">
               {/* Left Star Medallion */}
               <div className="flex items-center gap-1.5 shrink-0">
-                <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-yellow-600 p-0.5 shadow-[0_0_15px_rgba(251,191,36,0.6)] flex items-center justify-center">
+                <div className="relative w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-yellow-600 p-0.5 shadow-[0_0_15px_rgba(251,191,36,0.6)] flex items-center justify-center">
                   <div className="w-full h-full rounded-[10px] bg-slate-950/90 flex items-center justify-center relative overflow-hidden">
                     <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 fill-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)] animate-pulse" />
                     <Sparkles className="absolute -top-1 -right-1 w-3 h-3 text-yellow-200 animate-spin" style={{ animationDuration: '8s' }} />
@@ -382,7 +357,7 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
                     {hpPercent.toFixed(1)}%
                   </div>
                 </div>
-                <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 p-0.5 shadow-[0_0_15px_rgba(251,191,36,0.6)] flex items-center justify-center">
+                <div className="relative w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 p-0.5 shadow-[0_0_15px_rgba(251,191,36,0.6)] flex items-center justify-center">
                   <div className="w-full h-full rounded-[10px] bg-slate-950/90 flex items-center justify-center relative overflow-hidden">
                     <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 fill-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)] animate-pulse" />
                   </div>
@@ -500,7 +475,7 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
             <div className="relative flex items-center justify-between gap-2 mb-2 z-10">
               {/* Left Bug Warning Box */}
               <div className="flex items-center gap-1.5 shrink-0">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-red-950/90 border border-red-500 p-0.5 shadow-[0_0_15px_rgba(239,68,68,0.7)] flex items-center justify-center relative overflow-hidden">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-red-950/90 border border-red-500 p-0.5 shadow-[0_0_15px_rgba(239,68,68,0.7)] flex items-center justify-center relative overflow-hidden">
                   <Bug className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 animate-bug-twitch" />
                   <span className="absolute bottom-0 right-0 text-[7px] font-black bg-cyan-500 text-black px-0.5">BUG</span>
                 </div>
@@ -582,7 +557,7 @@ export const BossHealthBar: React.FC<BossHealthBarProps> = ({
             </div>
 
             {/* ONE Continuous Connected ERROR Glitch Health Bar Track (Depletes from Right to Left) */}
-            <div className="relative w-full h-6 sm:h-7 rounded-md bg-black border-2 border-red-600/90 p-0.5 shadow-inner overflow-hidden z-10 flex items-center">
+            <div className="relative w-full h-4 sm:h-5 rounded-md bg-black border border-red-600/90 p-0.5 shadow-inner overflow-hidden z-10 flex items-center">
               {/* Background cyber grid */}
               <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(239,68,68,0.12)_1px,transparent_1px)] bg-[size:10px_100%] pointer-events-none" />
 

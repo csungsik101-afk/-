@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { BookOpen, Flame, Trophy, Swords, Zap, Skull, Scroll, ShieldAlert, Star, User } from 'lucide-react';
+import { BookOpen, Flame, Trophy, Swords, Zap, Skull, Scroll, ShieldAlert, Star, User, KeyRound, Crosshair } from 'lucide-react';
 import { sound } from '../utils/sound';
 import { GameModeType } from '../types/game';
 import { getStoredNickname } from '../services/rankingService';
+import { BetaTestersModal } from './BetaTestersModal';
 
 interface HomeModeSelectProps {
   isOpen: boolean;
   onSelect: (mode: GameModeType) => void;
-  onOpenRanking?: () => void;
+  onOpenRanking?: (tab?: 'RANK' | 'HARDCORE') => void;
+  onOpenAdminCode?: () => void;
+  adminSettings?: any;
+  onOpenAdminControl?: () => void;
 }
 
-export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect, onOpenRanking }) => {
+export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect, onOpenRanking, onOpenAdminCode, adminSettings, onOpenAdminControl }) => {
   const [selectedMode, setSelectedMode] = useState<GameModeType>('RANK');
+  const [isBetaTestersOpen, setIsBetaTestersOpen] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
@@ -32,6 +37,35 @@ export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect
         <div className="absolute top-0 left-1/4 w-72 h-72 bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-72 h-72 bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none" />
 
+        {/* Top Right Code / Admin button */}
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2">
+            {onOpenAdminControl && (
+              <button
+                onClick={onOpenAdminControl}
+                className={"px-3 py-1.5 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-all shadow-md backdrop-blur-sm cursor-pointer hover:scale-105 " + (
+                  adminSettings?.isAdminActive
+                    ? "bg-amber-500/20 hover:bg-amber-500/30 border-amber-400 text-amber-300 shadow-amber-500/20 animate-pulse"
+                    : "bg-slate-800/90 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-white"
+                )}
+                title="관리자 모드 설정 (시작 스킬/설계도 지정 & 스탯 커스텀)"
+              >
+                <ShieldAlert className="w-4 h-4 text-amber-400" />
+                <span>관리자 모드 {adminSettings?.isAdminActive ? "(ON)" : ""}</span>
+              </button>
+            )}
+
+            {onOpenAdminCode && (
+              <button
+                onClick={onOpenAdminCode}
+                className="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-750 border border-slate-700/80 hover:border-amber-400/50 text-slate-400 hover:text-amber-300 font-mono font-bold text-xs flex items-center gap-1.5 transition-all shadow-md backdrop-blur-sm cursor-pointer hover:scale-105"
+                title="관리자 코드 / 랭킹 데이터베이스 관리"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                <span>code</span>
+              </button>
+            )}
+          </div>
+
         <div className="p-6 sm:p-10 text-center relative z-10">
           <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
             <span className="inline-block px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-amber-400 text-xs font-bold uppercase tracking-wider">
@@ -40,14 +74,21 @@ export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect
             {onOpenRanking && (
               <>
                 <button
-                  onClick={onOpenRanking}
+                  onClick={() => onOpenRanking('RANK')}
                   className="px-3 py-1 bg-slate-800 hover:bg-slate-750 border border-amber-500/40 rounded-full text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:scale-105"
                 >
                   <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                  <span>글로벌 랭킹 (Top 10)</span>
+                  <span>별빛 랭킹 (Top 10)</span>
                 </button>
                 <button
-                  onClick={onOpenRanking}
+                  onClick={() => onOpenRanking('HARDCORE')}
+                  className="px-3 py-1 bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/50 rounded-full text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:scale-105"
+                >
+                  <Skull className="w-3.5 h-3.5 text-rose-400" />
+                  <span>하드코어 명단</span>
+                </button>
+                <button
+                  onClick={() => onOpenRanking('RANK')}
                   className="px-3 py-1 bg-slate-800/90 hover:bg-slate-750 border border-slate-700 hover:border-amber-400/50 rounded-full text-slate-300 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                   title="등록 닉네임 설정 및 랭킹 열기"
                 >
@@ -107,7 +148,7 @@ export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect
 
               <div className="space-y-1.5 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-amber-400">⭐</span> 오직 별빛과의 보스전
+                  <span className="text-amber-400">⭐</span> 오직 별빛과의 1:1 보스전 (11-1 조무래기 없음)
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-cyan-400">⚡</span> 시작 시 스킬 20회 획득
@@ -251,8 +292,22 @@ export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect
                 <div className="flex items-center gap-1.5">
                   <span className="text-cyan-400">⚡</span> Space / Shift 고속 대시 회피
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-red-400">👾</span> 보스 「 ERROR」 5단계 페이즈
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-red-400">👾</span> 보스 「 ERROR」 5단계 페이즈
+                  </div>
+                  {onOpenRanking && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenRanking('HARDCORE');
+                      }}
+                      className="px-2 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-[10px] text-rose-300 font-bold flex items-center gap-0.5 transition-all cursor-pointer hover:text-white"
+                    >
+                      명단 보기 &gt;
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -287,11 +342,34 @@ export const HomeModeSelect: React.FC<HomeModeSelectProps> = ({ isOpen, onSelect
         </div>
       </motion.div>
 
-      {/* Bottom Right Screen Credit Badge */}
-      <div className="fixed bottom-4 right-5 z-50 pointer-events-none select-none flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-sm sm:text-base font-mono font-bold text-slate-200 shadow-2xl backdrop-blur-md">
-        <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)] animate-pulse" />
-        <span className="tracking-wide">made by S.L.</span>
+      {/* Bottom Left Screen AI Notice Badge */}
+      <div className="fixed bottom-3 sm:bottom-4 left-3 sm:left-5 z-50 select-none flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-300 shadow-2xl backdrop-blur-md pointer-events-none">
+        <span className="text-amber-400 text-xs">✨</span>
+        <span>AI의 도움을 받아 제작했습니다</span>
       </div>
+
+      {/* Bottom Right Screen Credit Badge */}
+      <button
+        type="button"
+        onClick={() => {
+          sound.playLevelUp?.();
+          setIsBetaTestersOpen(true);
+        }}
+        className="fixed bottom-3 sm:bottom-4 right-3 sm:right-5 z-50 select-none flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400 text-xs sm:text-sm md:text-base font-mono font-bold text-slate-200 hover:text-amber-300 shadow-2xl backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95 group"
+        title="made by S.L. (클릭 시 베타 테스터 명단 확인)"
+      >
+        <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)] animate-pulse group-hover:scale-125 transition-transform" />
+        <span className="tracking-wide">made by S.L.</span>
+        <span className="text-[10px] text-amber-400/80 font-sans font-medium px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 opacity-70 group-hover:opacity-100 transition-opacity">
+          테스터 명단
+        </span>
+      </button>
+
+      {/* Beta Testers Modal */}
+      <BetaTestersModal
+        isOpen={isBetaTestersOpen}
+        onClose={() => setIsBetaTestersOpen(false)}
+      />
     </div>
   );
 };

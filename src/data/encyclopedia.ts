@@ -4,7 +4,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   '3-1_UI_BUG': {
     id: '3-1_UI_BUG',
     code: '3-1',
-    name: '눈뽕몬',
+    name: '3-1',
     category: 'BUG',
     isBoss: false,
     hp: 5,
@@ -16,12 +16,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#E11D48', // rose-600
     icon: 'Bug',
     abilityName: '화면 암전 (10초 주기 5% 확률)',
-    description: '1웨이브 생성. 10초에 한번 5% 확률로 화면 암전 5초와 1데미지를 입힙니다.'
+    description: '1웨이브 생성. 10초에 한번 5% 확률로 화면 암전 5초와 1데미지를 입힙니다.',
+    skillDetails: {
+      skillName: '화면 암전 (Blackout)',
+      cooldown: '10초 주기 (5% 확률)',
+      effect: '5초 동안 플레이어 화면 전체를 암전(시야 차단)시키고 1의 피해를 입힙니다.',
+      dangerLevel: 'MEDIUM',
+      evadeTip: '암전 중에도 침착하게 키보드로 적 반대편으로 무빙하세요.',
+    }
   },
   '3-2_LOGIC_BUG': {
     id: '3-2_LOGIC_BUG',
     code: '3-2',
-    name: '수갑몬',
+    name: '3-2',
     category: 'BUG',
     isBoss: false,
     hp: 10,
@@ -33,12 +40,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#D97706', // amber-600
     icon: 'Cpu',
     abilityName: '공격 마비 (15초 주기 10% 확률)',
-    description: '2웨이브 생성. 15초에 한번 10% 확률로 1초 동안 플레이어의 공격을 불가능하게 만듭니다.'
+    description: '2웨이브 생성. 15초에 한번 10% 확률로 1초 동안 플레이어의 공격을 불가능하게 만듭니다.',
+    skillDetails: {
+      skillName: '공격 마비 (Disable Attack)',
+      cooldown: '15초 주기 (10% 확률)',
+      effect: '1초 동안 플레이어의 기본 공격 및 스킬 시전을 전면 봉쇄합니다.',
+      dangerLevel: 'MEDIUM',
+      evadeTip: '마비 시간 동안 대시나 무빙으로 거리를 벌리세요.',
+    }
   },
   '3-3_SERVER_BUG': {
     id: '3-3_SERVER_BUG',
     code: '3-3',
-    name: '공허몬',
+    name: '3-3',
     category: 'BUG',
     isBoss: false,
     hp: 20,
@@ -50,12 +64,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#9333EA', // purple-600
     icon: 'ServerCrash',
     abilityName: '공허 생성 (즉사 구역)',
-    description: '3웨이브 생성. 10초에 한번 5% 확률로 배틀필드 랜덤 위치에 3초 동안 구역이 빨간색으로 점멸한 뒤 공허를 생성합니다. 공허에 닿을 시 즉사합니다.'
+    description: '3웨이브 생성. 10초에 한번 5% 확률로 배틀필드 랜덤 위치에 3초 동안 구역이 빨간색으로 점멸한 뒤 공허를 생성합니다. 공허에 닿을 시 즉사합니다.',
+    skillDetails: {
+      skillName: '공허 생성 (Void Zone - 즉사)',
+      cooldown: '10초 주기 (5% 확률)',
+      effect: '3초 경고 점멸 후 5초간 즉사 공허 장판을 생성합니다. 닿으면 즉사합니다.',
+      dangerLevel: 'CRITICAL',
+      evadeTip: '붉은 점멸 경고 원이 뜨면 즉시 대시로 범위를 벗어나세요.',
+    }
   },
   '3-4_DATA_BUG': {
     id: '3-4_DATA_BUG',
     code: '3-4',
-    name: '리세마라몬',
+    name: '3-4',
     category: 'BUG',
     isBoss: false,
     hp: 30,
@@ -67,12 +88,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#059669', // emerald-600
     icon: 'Database',
     abilityName: '스탯 초기화',
-    description: '4웨이브 생성. 플레이어가 10초간 공격 안할 시, 20초에 한번 1% 확률로 스탯을 초기화합니다.'
+    description: '4웨이브 생성. 플레이어가 10초간 공격 안할 시, 20초에 한번 1% 확률로 스탯을 초기화합니다.',
+    skillDetails: {
+      skillName: '스탯 초기화 (Stat Reset)',
+      cooldown: '20초 주기 (10초 비공격 시 1%)',
+      effect: '10초 동안 투자한 모든 공격/속도/체력 강화 스탯을 0으로 리셋합니다.',
+      dangerLevel: 'HIGH',
+      evadeTip: '쉬지 않고 공격을 이어가면 발동 조건이 차단됩니다.',
+    }
   },
   '3-5_SECURITY_BUG': {
     id: '3-5_SECURITY_BUG',
     code: '3-5',
-    name: '롤플레이어몬',
+    name: '3-5',
     category: 'BUG',
     isBoss: false,
     hp: 50,
@@ -84,12 +112,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#DC2626', // red-600
     icon: 'ShieldAlert',
     abilityName: '조종 불가 (5초)',
-    description: '5웨이브 생성. 20초에 1% 확률로 5초 동안 캐릭터 조종 불가능 상태로 만듭니다.'
+    description: '5웨이브 생성. 20초에 1% 확률로 5초 동안 캐릭터 조종 불가능 상태로 만듭니다.',
+    skillDetails: {
+      skillName: '조종 불가 마비 (Control Disabled)',
+      cooldown: '20초 주기 (1% 확률)',
+      effect: '5초 동안 플레이어의 모든 이동과 조작을 불가능하게 기절시킵니다.',
+      dangerLevel: 'HIGH',
+      evadeTip: '등장 즉시 원거리 스킬로 우선 점사하여 처치하세요.',
+    }
   },
   '3-6_STALKER_USER': {
     id: '3-6_STALKER_USER',
     code: '3-6',
-    name: '스토커 (보스)',
+    name: '3-6',
     category: 'USER',
     isBoss: true,
     hp: 10,
@@ -101,12 +136,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#2563EB', // blue-600
     icon: 'Eye',
     abilityName: '고속 추적',
-    description: '1웨이브 보스. 이동속도가 1.5로 매우 빠르며 공격 시 1데미지를 입힙니다.'
+    description: '1웨이브 보스. 이동속도가 1.5로 매우 빠르며 공격 시 1데미지를 입힙니다.',
+    skillDetails: {
+      skillName: '고속 추적 몸통 박치기',
+      cooldown: '상시 (이속 1.5)',
+      effect: '매우 빠른 속도로 플레이어를 직접 추격해 충돌 피해(1)를 입힙니다.',
+      dangerLevel: 'MEDIUM',
+      evadeTip: '10-7 저리 꺼져 밀치기 또는 대시로 거리를 유지하세요.',
+    }
   },
   '3-7_IMPERSONATOR_USER': {
     id: '3-7_IMPERSONATOR_USER',
     code: '3-7',
-    name: '응아무것도못하죠 (보스)',
+    name: '3-7',
     category: 'USER',
     isBoss: true,
     hp: 20,
@@ -118,12 +160,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#0D9488', // teal-600
     icon: 'UserX',
     abilityName: '접촉 시 조종 불가 (3초)',
-    description: '2웨이브 보스. 이동속도는 0.5로 느리지만 플레이어와 닿을 시 캐릭터를 3초 동안 조종할 수 없게 만듭니다 (중복 불가).'
+    description: '2웨이브 보스. 이동속도는 0.5로 느리지만 플레이어와 닿을 시 캐릭터를 3초 동안 조종할 수 없게 만듭니다 (중복 불가).',
+    skillDetails: {
+      skillName: '접촉 시 조종 불가 (Stun)',
+      cooldown: '플레이어 접촉 시 즉시',
+      effect: '플레이어와 닿을 시 3초 동안 캐릭터 조종 불가능 상태(기절)로 만듭니다.',
+      dangerLevel: 'CRITICAL',
+      evadeTip: '이동속도가 0.5로 느리므로 절대 접근을 허용하지 마세요.',
+    }
   },
   '3-8_AGGRESSIVE_USER': {
     id: '3-8_AGGRESSIVE_USER',
     code: '3-8',
-    name: '별빛 부하 (보스)',
+    name: '3-8',
     category: 'USER',
     isBoss: true,
     hp: 30,
@@ -135,12 +184,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#B91C1C', // red-700
     icon: 'Flame',
     abilityName: '강한 화력 (공격력 7)',
-    description: '3웨이브 보스. 이동속도 0.7이며 공격력이 7로 막강합니다.'
+    description: '3웨이브 보스. 이동속도 0.7이며 공격력이 7로 막강합니다.',
+    skillDetails: {
+      skillName: '초고화력 참격',
+      cooldown: '상시 (공격력 7)',
+      effect: '단 1회의 타격으로 7의 치명적 피해를 입힘.',
+      dangerLevel: 'HIGH',
+      evadeTip: '보호막(10-11)이나 대시 무적으로 공격을 흡수하세요.',
+    }
   },
   '3-9_SPAMMER_USER': {
     id: '3-9_SPAMMER_USER',
     code: '3-9',
-    name: '응그림자분신술 (보스)',
+    name: '3-9',
     category: 'USER',
     isBoss: true,
     hp: 45,
@@ -152,12 +208,19 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#4F46E5', // indigo-600
     icon: 'Copy',
     abilityName: '도배 분신 복제',
-    description: '4웨이브 보스. 10초당 5% 확률로 스스로를 10개로 복제합니다. 복제본은 공격력 3이며 15초 후 자동 소멸합니다.'
+    description: '4웨이브 보스. 10초당 5% 확률로 스스로를 10개로 복제합니다. 복제본은 공격력 3이며 15초 후 자동 소멸합니다.',
+    skillDetails: {
+      skillName: '도배 그림자 분신술',
+      cooldown: '10초 주기 (5% 확률)',
+      effect: '자신과 동일한 분신 10마리를 원형으로 동시 소환 (공격력 3).',
+      dangerLevel: 'HIGH',
+      evadeTip: '10-1 폭발 광역 스킬로 분신들을 한 번에 일망타진하세요.',
+    }
   },
   '3-10_TROLL_USER': {
     id: '3-10_TROLL_USER',
     code: '3-10',
-    name: '응강화된눈뽕몬 (보스)',
+    name: '3-10',
     category: 'USER',
     isBoss: true,
     hp: 70,
@@ -169,7 +232,14 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#BE185D', // pink-700
     icon: 'Skull',
     abilityName: '시선 응시 시 암전',
-    description: '5웨이브 보스. 10초당 10% 확률로 플레이어의 시선이 자신을 향해 있으면 화면을 3초간 암전시킵니다.'
+    description: '5웨이브 보스. 10초당 10% 확률로 플레이어의 시선이 자신을 향해 있으면 화면을 3초간 암전시킵니다.',
+    skillDetails: {
+      skillName: '시선 응시 시 화면 암전',
+      cooldown: '10초 주기 (10% 확률)',
+      effect: '플레이어가 보스를 바라보는 시선 방향일 때 화면 전체를 3초간 암전.',
+      dangerLevel: 'MEDIUM',
+      evadeTip: '보스 반대 방향을 바라보며 후방 공격이나 원거리 투사체로 처치하세요.',
+    }
   },
   '3-11_STARLIGHT_BOSS': {
     id: '3-11_STARLIGHT_BOSS' as any,
@@ -186,7 +256,14 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#EAB308', // yellow-500
     icon: 'Star',
     abilityName: '3단계 페이즈 전투',
-    description: '최종 보스 별빛. 150 체력, 이동속도 0.8, 공격력 7, 공격속도 1.5. 1페이즈(랜덤 광역폭격), 2페이즈(주변 자폭폭파), 3페이즈(회전 톱날 방어벽).'
+    description: '최종 보스 별빛. 150 체력, 이동속도 0.8, 공격력 7, 공격속도 1.5. 1페이즈(랜덤 광역폭격), 2페이즈(주변 자폭폭파), 3페이즈(회전 톱날 방어벽).',
+    skillDetails: {
+      skillName: '3단계 별빛 보스전 페이즈',
+      cooldown: '페이즈별 상시 패턴',
+      effect: '1페이즈: 7초 주기 5곳 광역폭격(5피해) | 2페이즈: 8초 주기 반경 8칸 항성붕괴(10피해) | 3페이즈: 회전 톱날 결계(7피해, 9초 주기 3초 소멸) | 15초 주기 조무래기 10마리 소환 (※ 랭크 모드는 1:1 보스전이므로 조무래기 소환 없음)',
+      dangerLevel: 'CRITICAL',
+      evadeTip: '3페이즈 회전 톱날이 3초간 사라지는 타이밍에 대시로 파고들어 폭딜을 쏟아부으세요.',
+    }
   },
   'ERROR_BOSS': {
     id: 'ERROR_BOSS' as any,
@@ -198,17 +275,24 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     maxHp: 1000,
     xp: 1000,
     speed: 0.9,
-    damage: 10,
+    damage: 8,
     radius: 44,
     color: '#EF4444',
     icon: 'AlertTriangle',
     abilityName: '5단계 시스템 에러 페이즈',
-    description: '체력 1000의 하드코어 전용 최종 보스. 1단계(피격 시 2초 기절), 2단계(7초마다 5개 구역 소멸), 3단계(9초 간격 3초 투명화/피해감소/공격증가), 4단계(7초 간격 4초 투명화/피해대폭감소), 5단계(5초 간격 은신 6칸 순간이동 3연타).'
+    description: '체력 1000의 하드코어 전용 최종 보스. 기본 공격력 8. 모든 페이즈 피격 시 2초 기절. 1페이즈(부채꼴 공격), 2페이즈(5초 주기 공허 구역 생성, 초당 3피해), 3페이즈(피해 40% 감소 & 공격력 20% 증가, 3초 은신), 4페이즈(피해 60% 감소 & 공격력 30% 증가, 4초 은신), 5페이즈(추가 피해 10% & 공격력 40% 증가, 8칸 순간이동-공격 3연속 시퀀스).',
+    skillDetails: {
+      skillName: '5단계 하드코어 에러 페이즈',
+      cooldown: '페이즈별 폭주 패턴',
+      effect: '모든 피격 시 2초 기절 | 1페이즈: 120° 2칸 부채꼴 참격(8피해) | 2페이즈: 5초 주기 5개 공허 구역(초당 3피해) | 3페이즈: 9초 주기 3초 은신 & 받는 피해 40% 감소(0.6배) & 공격력 9.6 | 4페이즈: 7초 주기 4초 은신 & 받는 피해 60% 감소(0.4배) & 공격력 10.4 | 5페이즈: 받는 추가 피해 10%(1.1배) & 공격력 11.2 & 8칸 텔포-공격 3연타 폭주',
+      dangerLevel: 'CRITICAL',
+      evadeTip: 'ERROR의 부채꼴 참격과 텔레포트 3연타는 대시의 0.25초 무적 판정으로 완벽히 회피할 수 있습니다.',
+    }
   },
   '11-1_BOT': {
     id: '11-1_BOT',
     code: '11-1',
-    name: '조무래기',
+    name: '11-1',
     category: 'BOT',
     isBoss: false,
     hp: 3,
@@ -220,112 +304,202 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     color: '#64748B', // slate-500
     icon: 'Bot',
     abilityName: '기본 봇',
-    description: '공격력 1, 체력 3, 처치 시 20 XP를 지급하는 기본 조무래기 봇입니다.'
+    description: '공격력 1, 체력 3, 처치 시 20 XP를 지급하는 기본 조무래기 봇입니다.',
+    skillDetails: {
+      skillName: '물량 돌격',
+      cooldown: '상시 (이속 0.8)',
+      effect: '다수의 개체가 몰려와 공격력 1 피해를 입힘.',
+      dangerLevel: 'MEDIUM',
+      evadeTip: '부채꼴 일반 공격이나 폭발로 빠르게 몰아잡아 XP를 획득하세요.',
+    }
   }
 };
 
 export const SKILL_DEFINITIONS: SkillDefinition[] = [
   {
-    id: '10-1_EXPLOSION',
-    code: '10-1',
-    name: '10-1 폭발 (Explosion)',
-    type: 'ACTIVE',
+    id: "10-1_EXPLOSION",
+    code: "10-1",
+    name: "10-1 폭발 (Explosion)",
+    type: "ACTIVE",
     probability: 10,
     cooldown: 10,
     damage: 6,
-    icon: 'Bomb',
-    color: '#EF4444',
-    description: '주변 반경 5블럭에 6데미지를 입힙니다. 스킬이 중첩될 때마다 데미지가 1씩 증가합니다. (Active, 쿨타임: 10초)'
+    range: "반경 5블럭 (200px 광역 폭발)",
+    upgradeEffect: "중첩마다 데미지 +1 증가 (Lv.1: 6, Lv.2: 7, Lv.3: 8...)",
+    keyHint: "단축키: E / Q / R (슬롯 장착) 또는 스킬 버튼",
+    icon: "Bomb",
+    color: "#EF4444",
+    description: "플레이어 주변 반경 5블럭(200px) 전체에 강력한 화염 폭발을 일으켜 범위 내 모든 적에게 6의 피해를 입히고 넉백시킵니다. 다수의 적에게 포위되었을 때 전황을 단숨에 뒤집는 최상급 광역 제어 액티브 스킬입니다. 스킬이 중첩될 때마다 기본 데미지가 1씩 영구 증가합니다."
   },
   {
-    id: '10-2_SLASH',
-    code: '10-2',
-    name: '10-2 베기 (Slash)',
-    type: 'ACTIVE',
+    id: "10-2_SLASH",
+    code: "10-2",
+    name: "10-2 베기 (Slash)",
+    type: "ACTIVE",
     probability: 10,
     cooldown: 5,
     damage: 5,
-    icon: 'Sword',
-    color: '#F59E0B',
-    description: '바라보는 방향 60° 반경에 5데미지를 입힙니다. 스킬이 중첩될 때마다 데미지가 1씩 증가합니다. (Active, 쿨타임: 5초)'
+    range: "전방 60° 부채꼴 검기",
+    upgradeEffect: "중첩마다 데미지 +1 증가 (Lv.1: 5, Lv.2: 6, Lv.3: 7...)",
+    keyHint: "단축키: E / Q / R (슬롯 장착) 또는 스킬 버튼",
+    icon: "Sword",
+    color: "#F59E0B",
+    description: "바라보는 방향 전방 60° 각도로 날카로운 쾌속 검기를 발출하여 5의 베기 피해를 입힙니다. 쿨타임이 5초로 매우 짧아 지속 전투에서 막강한 화력을 발휘합니다. 스킬이 중첩될 때마다 데미지가 1씩 증가합니다."
   },
   {
-    id: '10-3_MAGIC',
-    code: '10-3',
-    name: '10-3 마법 (Magic)',
-    type: 'ACTIVE',
+    id: "10-3_MAGIC",
+    code: "10-3",
+    name: "10-3 마법 (Magic)",
+    type: "ACTIVE",
     probability: 15,
     cooldown: 12,
     damage: 7,
-    icon: 'Sparkles',
-    color: '#8B5CF6',
-    description: '바라보는 방향으로 7데미지짜리 구체를 발사합니다 (속도 0.7). 스킬이 중첩될 때마다 속도가 0.8 증가합니다. (Active, 쿨타임: 12초)'
+    range: "전방 직선 관통 구체 투사체",
+    upgradeEffect: "중첩마다 구체 비행 속도 +0.8 가속 (기본 속도: 0.6)",
+    keyHint: "단축키: E / Q / R (슬롯 장착) 또는 스킬 버튼",
+    icon: "Sparkles",
+    color: "#8B5CF6",
+    description: "바라보는 방향으로 7데미지의 고위력 마력 구체를 발사합니다. 적중 시 붉은 충격파를 일으키며 큰 경직을 줍니다. 스킬이 중첩될 때마다 구체의 비행 속도가 0.8씩 대폭 증가하여 원거리 목표를 순식간에 저격할 수 있습니다."
   },
   {
-    id: '10-5_LAST_STRIKE',
-    code: '10-5',
-    name: '10-5 마지막 일격 (Last Strike)',
-    type: 'PASSIVE',
-    probability: 10,
-    icon: 'HeartHandshake',
-    color: '#EC4899',
-    description: '사망 시 10초 동안 유령 상태로 변하며 이 시간에 보스를 처치하면 완전히 부활합니다. 스킬이 중첩될 때마다 지속 시간이 1초씩 단축됩니다. (Passive)'
-  },
-  {
-    id: '10-7_GO_AWAY',
-    code: '10-7',
-    name: '10-7 저리 꺼져!!!!',
-    type: 'PASSIVE',
-    probability: 15,
-    icon: 'Zap',
-    color: '#F97316',
-    description: '몬스터에게 주는 피해량이 2.5% 증가하고, 타격 시 밀치기 힘이 1.5% 증가합니다. 스킬이 중첩될 때마다 수치가 0.5%씩 증가합니다. (Passive)'
-  },
-  {
-    id: '10-8_STAR_EASTER_EGG',
-    code: '10-8',
-    name: '10-8 별 이스터에그 (Star Easter Egg)',
-    type: 'INSTANT',
-    probability: 10,
+    id: "10-4_STIGMA",
+    code: "10-4",
+    name: "10-4 낙인 (Stigma)",
+    type: "PASSIVE",
+    probability: 4,
     damage: 1,
-    icon: 'Star',
-    color: '#EAB308',
-    description: '[1회성 즉시시전] 사방에 1데미지짜리 별을 흩뿌립니다. (비밀 규칙: 최종보스 별빛에게는 10데미지를 입힙니다)'
+    range: "공격 적중 대상",
+    upgradeEffect: "2중첩마다 초당 데미지 +0.5 증가, 3중첩마다 요구 낙인 1개 감소",
+    keyHint: "패시브: 타격 시 자동 스택 누적",
+    icon: "Flame",
+    color: "#F97316",
+    description: "적을 공격하면 대상에게 낙인이 1개씩 각인됩니다. 낙인이 10개 모이면 낙인이 폭발하여 해당 적에게 10초 동안 초당 1의 지속 화염 피해를 입힙니다. 2번 중첩당 초당 피해량이 0.5씩 증가하며, 3번 중첩당 요구 낙인 수가 1개씩 감소합니다."
   },
   {
-    id: '10-9_DAGGER',
-    code: '10-9',
-    name: '10-9 단검 (Dagger)',
-    type: 'ACTIVE',
+    id: "10-5_LAST_STRIKE",
+    code: "10-5",
+    name: "10-5 마지막 일격 (Last Strike)",
+    type: "PASSIVE",
+    probability: 10,
+    range: "맵 전체 (사망 시 즉시 발동)",
+    upgradeEffect: "중첩마다 유령 상태 지속시간 1초 단축 (위험 부담 증가)",
+    keyHint: "상시 자동 발동 (체력 0 도달 시 유령 변신)",
+    icon: "HeartHandshake",
+    color: "#EC4899",
+    description: "체력이 0이 되어 사망했을 때 게임 오버되지 않고, 10초 동안 무적 유령(Ghost) 상태로 전장에 잔류합니다. 이 제한 시간 내에 보스를 처치하면 극적으로 완전 부활하여 게임을 이어갈 수 있습니다. 스킬이 중첩될 때마다 유령 지속시간이 1초씩 단축됩니다."
+  },
+  {
+    id: "10-6_SOUL_HARVEST",
+    code: "10-6",
+    name: "10-6 영혼 수확 (Soul Harvest)",
+    type: "PASSIVE",
+    probability: 5,
+    damage: 10,
+    range: "반지름 4칸 (160px) 영혼 폭발",
+    upgradeEffect: "중첩당 데미지 +20% 증가, 3중첩당 요구 영혼 1개 감소",
+    keyHint: "패시브: 처치 시 영혼 수확",
+    icon: "Ghost",
+    color: "#8B5CF6",
+    description: "몬스터를 처치할 때마다 영혼을 1개씩 흡수합니다. 영혼이 15개 모이면 즉시 주변 4칸(160px) 반경에 영혼의 파동을 방출하여 10의 광역 마법 피해를 입힙니다. 중첩당 피해량이 20%씩 추가되며, 3번 중첩될 때마다 요구 영혼 수가 1개씩 감소합니다."
+  },
+  {
+    id: "10-7_GO_AWAY",
+    code: "10-7",
+    name: "10-7 저리 꺼져!!!! (Go Away)",
+    type: "PASSIVE",
+    probability: 10,
+    range: "모든 공격 및 스킬 타격에 상시 적용",
+    upgradeEffect: "중첩마다 피해량 +0.5%, 밀치기 +0.5%, 공격속도 +1.5% 증가",
+    keyHint: "상시 적용 (획득 시 영구 패시브)",
+    icon: "Zap",
+    color: "#F97316",
+    description: "몬스터에게 주는 피해량이 기본 2.5% 증가하고, 모든 타격 시 적을 밀쳐내는 넉백 힘이 1.5% 증가하며 공격속도가 1% 가속됩니다. 적과의 안전거리를 유지하며 접근을 원천 차단하는 핵심 생존형 패시브입니다. 스킬이 중첩될 때마다 수치가 더욱 상승합니다."
+  },
+  {
+    id: "10-8_STAR_EASTER_EGG",
+    code: "10-8",
+    name: "10-8 별 이스터에그 (Star Easter Egg)",
+    type: "INSTANT",
+    probability: 1,
+    damage: 1,
+    range: "화면 전체 360° 전방위 (16갈래 별무리)",
+    upgradeEffect: "선택할 때마다 즉시 전 맵에 별무리 1회 방사",
+    keyHint: "스킬 카드 선택 즉시 1회성 발동",
+    icon: "Star",
+    color: "#EAB308",
+    description: "[1회성 즉시 발동] 선택하는 순간 사방 360도 전체로 16개의 별빛 투사체를 일제히 흩뿌려 화면 내 모든 몬스터에게 1의 피해를 입힙니다. [숨겨진 히든 규칙]: 3-11 최종 보스 「별빛」에게 적중 시 10의 치명타 폭발 피해를 입힙니다!"
+  },
+  {
+    id: "10-9_DAGGER",
+    code: "10-9",
+    name: "10-9 단검 (Dagger)",
+    type: "ACTIVE",
     probability: 5,
     cooldown: 7,
     damage: 5,
-    icon: 'Sword',
-    color: '#14B8A6',
-    description: '주변 몬스터에게 5데미지짜리 단검을 1.2의 속도로 투척합니다. 스킬이 중첩될 때마다 발사되는 단검 개수가 1개씩 증가합니다. (Active, 쿨타임: 7초)'
+    range: "가장 가까운 적 자동 추적 유도 투척 (속도 1.2)",
+    upgradeEffect: "중첩마다 시전 시 동시 투척 단검 +1자루 증가 (Lv.1: 1, Lv.2: 2...)",
+    keyHint: "단축키: E / Q / R (슬롯 장착) 또는 스킬 버튼",
+    icon: "Sword",
+    color: "#14B8A6",
+    description: "가장 가까운 적을 조준하여 5데미지의 표창 단검을 빠른 속도(1.2)로 투척합니다. 쿨타임은 7초이며, 스킬이 중첩될 때마다 한 번에 던지는 단검 개수가 1개씩 늘어나 다수의 단검이 일제히 날아가는 산탄 투척기가 됩니다."
   },
   {
-    id: '10-11_SHIELD',
-    code: '10-11',
-    name: '10-11 보호막 (Shield)',
-    type: 'PASSIVE',
-    probability: 15,
+    id: "10-10_CHAIN",
+    code: "10-10",
+    name: "10-10 사슬 (Chain)",
+    type: "PASSIVE",
+    probability: 5,
+    damage: 0,
+    range: "반지름 3칸 (120px) 연결",
+    upgradeEffect: "3중첩당 사슬 연결 반경 +0.5칸 (20px) 확장",
+    keyHint: "패시브: 공격 시 15% 사슬 연결",
+    icon: "Link",
+    color: "#06B6D4",
+    description: "몬스터를 공격할 때 15%의 확률로 대상과 주변 3칸(120px) 반경의 모든 적들을 푸른 영혼의 사슬로 연결합니다. 연결된 적 중 하나를 공격하면 다른 연결된 모든 적들에게 가한 피해의 30%가 즉시 전달됩니다. 3번 중첩마다 연결 반경이 0.5칸(20px)씩 확장됩니다."
+  },
+  {
+    id: "10-11_SHIELD",
+    code: "10-11",
+    name: "10-11 보호막 (Shield)",
+    type: "PASSIVE",
+    probability: 10,
     cooldown: 10,
-    icon: 'ShieldCheck',
-    color: '#60A5FA',
-    description: '10초마다 10데미지를 방어해주는 보호막이 재생됩니다. 스킬이 중첩될 때마다 쿨타임이 0.5초 감소하고, 방어 한도가 1데미지씩 증가합니다. (Passive)'
+    range: "플레이어 본체 (신성 보호막)",
+    upgradeEffect: "중첩마다 재생 쿨타임 -0.5초 감소 & 방어 한도 +1 데미지 증가",
+    keyHint: "상시 자동 발동 (10초 주기 보호막 자동 재생)",
+    icon: "ShieldCheck",
+    color: "#60A5FA",
+    description: "10초마다 피해의 50%를 흡수하는 에너지 보호막이 재생됩니다(최대 10흡수량 한도, 누적 불가). 피격 시 전체 데미지가 보호막부터 깎이지 않고 데미지의 50%만 보호막이 흡수하며, 나머지 50%는 플레이어 체력으로 전달됩니다. 스킬이 중첩될 때마다 재생 쿨타임이 0.5초씩 줄어들고 방어 흡수 한도가 1씩 증가합니다."
   },
   {
-    id: '10-12_PASSIVE_DAGGER',
-    code: '10-12',
-    name: '10-12 단검 (Passive Dagger)',
-    type: 'PASSIVE',
+    id: "10-12_PASSIVE_DAGGER",
+    code: "10-12",
+    name: "10-12 단검 자동투척 (Passive Dagger)",
+    type: "PASSIVE",
     probability: 5,
     cooldown: 7,
     damage: 5,
-    icon: 'Sword',
-    color: '#06B6D4',
-    description: '7초마다 주변 몬스터에게 5데미지짜리 단검을 1.2의 속도로 투척합니다. 스킬이 중첩될 때마다 투척되는 단검 개수가 1개씩 증가합니다. (Passive)'
+    range: "주변 몬스터 자동 추적",
+    upgradeEffect: "중첩마다 7초 주기 발사 단검 +1자루 증가 (Lv.1: 1, Lv.2: 2...)",
+    keyHint: "상시 자동 발동 (7초 주기 무입력 자동 투척)",
+    icon: "Sword",
+    color: "#06B6D4",
+    description: "별도의 키 입력 없이도 7초마다 자동으로 주변의 몬스터를 조준하여 5데미지 단검을 속도 1.2로 투척합니다. 전투 조작에 온전히 집중하면서도 꾸준한 누적 딜을 보장합니다. 스킬이 중첩될 때마다 매 주기마다 던지는 단검 수가 1자루씩 증가합니다."
+  },
+  {
+    id: "10-13_JOUSTING",
+    code: "10-13",
+    name: "10-13 마상창시합 (Jousting)",
+    type: "PASSIVE",
+    probability: 10,
+    damage: 3,
+    range: "대시 돌진 관통 궤적 (기본 320px, 중첩당 +10%)",
+    upgradeEffect: "중첩마다 데미지 +10%, 거리 +10%(+32px), 쿨타임 -5% 단축 (기본 데미지 3)",
+    keyHint: "대시(Spacebar) 시전 시 경로 상 몬스터 관통 타격 (기본 데미지 3)",
+    icon: "Zap",
+    color: "#38BDF8",
+    description: "대시(스페이스바)로 관통한 몬스터에게 기본 3의 피해(기본 공격력 연계)를 입힙니다. 중첩될 때마다 데미지 +10%, 대시 거리 +10%, 대시 쿨타임이 -5%씩 단축되는 최상급 기동 전투 패시브입니다."
   }
 ];
 
@@ -335,7 +509,7 @@ export const WAVE_CONFIGS: WaveInfo[] = [
     title: '1웨이브: 침공의 시작',
     bossCode: '3-6_STALKER_USER',
     bugCode: '3-1_UI_BUG',
-    description: '스토커(3-6)와 눈뽕몬(3-1)이 침입했습니다! 조무래기(11-1) 10마리와 함께 공격합니다.',
+    description: '3-6 보스와 3-1이 침입했습니다! 11-1 10마리와 함께 공격합니다.',
     rewardText: '이동속도 1.2% 증가'
   },
   {
@@ -343,7 +517,7 @@ export const WAVE_CONFIGS: WaveInfo[] = [
     title: '2웨이브: 수갑과 무력화',
     bossCode: '3-7_IMPERSONATOR_USER',
     bugCode: '3-2_LOGIC_BUG',
-    description: '응아무것도못하죠(3-7)와 수갑몬(3-2) 등장! 접촉 시 조종 불가와 공격 마비를 주의하세요.',
+    description: '3-7 보스와 3-2 등장! 접촉 시 조종 불가와 공격 마비를 주의하세요.',
     rewardText: '조종불가 지속시간 1.2% 감소'
   },
   {
@@ -351,7 +525,7 @@ export const WAVE_CONFIGS: WaveInfo[] = [
     title: '3웨이브: 공허와 강한 화력',
     bossCode: '3-8_AGGRESSIVE_USER',
     bugCode: '3-3_SERVER_BUG',
-    description: '공격력 7의 별빛 부하(3-8)와 즉사 공허 장판을 소환하는 공허몬(3-3)이 나타났습니다!',
+    description: '공격력 7의 3-8 보스와 즉사 공허 장판을 소환하는 3-3이 나타났습니다!',
     rewardText: '기본 공격력 +2 증가'
   },
   {
@@ -359,7 +533,7 @@ export const WAVE_CONFIGS: WaveInfo[] = [
     title: '4웨이브: 분신과 리세마라',
     bossCode: '3-9_SPAMMER_USER',
     bugCode: '3-4_DATA_BUG',
-    description: '응그림자분신술(3-9) 보스가 분신을 생성합니다! 공격을 쉬면 리세마라몬(3-4)이 스탯을 초기화합니다.',
+    description: '3-9 보스가 분신을 생성합니다! 공격을 쉬면 3-4가 스탯을 초기화합니다.',
     rewardText: '최대 체력 +3 증가'
   },
   {
@@ -367,7 +541,7 @@ export const WAVE_CONFIGS: WaveInfo[] = [
     title: '5웨이브: 강화된 공격전 (특수 룰)',
     bossCode: '3-10_TROLL_USER',
     bugCode: '3-5_SECURITY_BUG',
-    description: '응강화된눈뽕몬(3-10)과 롤플레이어몬(3-5)! 시선이 향하면 암전됩니다. 상태이상은 최대 1개만 적용됩니다.',
+    description: '3-10 보스와 3-5! 시선이 향하면 암전됩니다. 상태이상은 최대 1개만 적용됩니다.',
     rewardText: '암전 지속시간 0.8% 단축',
     isSpecialRule: true
   },

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Volume2, VolumeX, BookOpen, Scroll, Shield, Trophy, RotateCcw } from 'lucide-react';
+import { Volume2, VolumeX, BookOpen, Scroll, Shield,
+  Sparkles, Trophy, RotateCcw, KeyRound, Skull } from 'lucide-react';
 import { sound } from '../utils/sound';
 
 interface NavbarProps {
@@ -14,7 +15,9 @@ interface NavbarProps {
   onOpenStats: () => void;
   onRestart: () => void;
   onOpenBlueprints?: () => void;
-  onOpenRanking?: () => void;
+  onOpenRanking?: (tab?: 'RANK' | 'HARDCORE') => void;
+  onOpenAdminCode?: () => void;
+  onOpenUltimatePad?: () => void;
   blueprintCount?: number;
   coupons?: number;
   gameMode?: string;
@@ -34,6 +37,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onRestart,
   onOpenBlueprints,
   onOpenRanking,
+  onOpenAdminCode,
+  onOpenUltimatePad,
   blueprintCount = 0,
   coupons = 0,
   gameMode = 'STORY',
@@ -150,15 +155,37 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span className="hidden md:inline">도감/규칙</span>
         </button>
 
-        {/* Global Ranking button */}
+        {/* Global Ranking & Hardcore Clear List button */}
         {onOpenRanking && (
           <button
-            onClick={onOpenRanking}
-            className="px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 hover:text-amber-200 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition-all shadow-sm"
-            title="글로벌 랭킹 (Top 10)"
+            onClick={() => onOpenRanking(gameMode === 'HARDCORE' ? 'HARDCORE' : 'RANK')}
+            className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-lg border font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition-all shadow-sm ${
+              gameMode === 'HARDCORE'
+                ? 'bg-rose-950/70 hover:bg-rose-900 border-rose-500/50 text-rose-300 hover:text-white'
+                : 'bg-slate-800 hover:bg-slate-700 border-amber-500/40 text-amber-300 hover:text-amber-200'
+            }`}
+            title="글로벌 랭킹 및 하드코어 클리어 명단"
           >
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">랭킹</span>
+            {gameMode === 'HARDCORE' ? (
+              <Skull className="w-3.5 h-3.5 text-rose-400" />
+            ) : (
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            )}
+            <span className="hidden sm:inline">
+              {gameMode === 'HARDCORE' ? '명예의 전당' : '랭킹·명단'}
+            </span>
+          </button>
+        )}
+
+        {/* Code / Admin button */}
+        {onOpenAdminCode && (
+          <button
+            onClick={onOpenAdminCode}
+            className="px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-amber-400/60 text-slate-400 hover:text-amber-300 font-mono font-bold text-[11px] sm:text-xs flex items-center gap-1 transition-all shadow-sm cursor-pointer"
+            title="관리자 코드"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+            <span>code</span>
           </button>
         )}
 

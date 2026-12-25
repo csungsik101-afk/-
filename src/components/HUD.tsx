@@ -33,9 +33,19 @@ interface HUDProps {
   onDash?: () => void;
   dashCdRemaining?: number;
   dashCdTotal?: number;
+  equippedUltimate?: string | null;
+  ultimateCdRemaining?: number;
+  ultimateCdTotal?: number;
+  ultimateDurationRemaining?: number;
+  onTriggerUltimate?: () => void;
+  onOpenUltimatePad?: () => void;
   gameMode?: string;
   activeSynergies?: BlueprintSynergy[];
   onOpenBlueprints?: () => void;
+  hardcoreElapsed?: number;
+  rankElapsed?: number;
+  isMobileMode?: boolean;
+  onToggleMobileMode?: () => void;
 }
 
 export const HUD: React.FC<HUDProps> = ({
@@ -64,13 +74,32 @@ export const HUD: React.FC<HUDProps> = ({
   onDash,
   dashCdRemaining = 0,
   dashCdTotal = 2.5,
+  equippedUltimate = null,
+  ultimateCdRemaining = 0,
+  ultimateCdTotal = 50,
+  ultimateDurationRemaining = 0,
+  onTriggerUltimate,
+  onOpenUltimatePad,
   gameMode = 'STORY',
   activeSynergies = [],
   onOpenBlueprints,
+  hardcoreElapsed,
+  rankElapsed,
+  isMobileMode: controlledMobileMode,
+  onToggleMobileMode,
 }) => {
-  const [isMobileMode, setIsMobileMode] = useState<boolean>(() => {
+  const [internalMobileMode, setInternalMobileMode] = useState<boolean>(() => {
     return typeof window !== 'undefined' && (window.innerWidth <= 1024 || 'ontouchstart' in window);
   });
+  const isMobileMode = controlledMobileMode !== undefined ? controlledMobileMode : internalMobileMode;
+
+  const handleToggleMobile = () => {
+    if (onToggleMobileMode) {
+      onToggleMobileMode();
+    } else {
+      setInternalMobileMode((prev) => !prev);
+    }
+  };
 
   const getSkillIcon = (iconName: string) => {
     switch (iconName) {
@@ -102,33 +131,19 @@ export const HUD: React.FC<HUDProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (bossName && bossHp !== undefined && bossHp > 0 && bossPhase !== undefined) {
-      if (prevBossPhaseRef.current !== undefined && bossPhase !== prevBossPhaseRef.current) {
-        const isStarlight = bossCode === '3-11' || bossName.includes('별빛');
-        const isError = bossCode === 'ERROR' || bossName.toUpperCase().includes('ERROR');
-
-        if (isStarlight || isError) {
-          const theme = isStarlight ? 'STARLIGHT' : 'ERROR';
-          const title = isStarlight
-            ? `✦ 별빛 제 ${bossPhase}단계 돌입! ✦`
-            : `⚠️ [SYSTEM ERROR] PHASE ${bossPhase} 돌입! ⚠️`;
-          const subtitle = isStarlight
-            ? (bossPhase === 2 ? '초신성 항성 붕괴 폭발 주의!' : '회전 톱날 방어벽 활성화!')
-            : (bossPhase === 2 ? '필드 5개 구역 소멸 침식 주의!' : bossPhase === 3 ? '투명 은신 & 데미지 증폭!' : bossPhase === 4 ? '왜곡 장갑 90% 피해 차단!' : '은신 6칸 순간이동 3연속 급습!');
-
-          setCenterPhaseAlert({ phaseNum: bossPhase, title, subtitle, theme });
-          sound.playPhaseShift(theme);
-
-          const timer = setTimeout(() => {
-            setCenterPhaseAlert(null);
-          }, 2400); // 2.4s screen center announcement
-          prevBossPhaseRef.current = bossPhase;
-          return () => clearTimeout(timer);
-        }
-      }
-      prevBossPhaseRef.current = bossPhase;
+    if (gameMode === 'BRAWL') {
+      setCenterPhaseAlert(null);
+      prevBossPhaseRef.current = undefined;
+      return;
     }
-  }, [bossPhase, bossName, bossHp, bossCode]);
+
+    if (bossName && bossHp !== undefined && bossHp > 0 && bossPhase !== undefined) {
+      // 사용자 요청: 별빛 및 ERROR 보스 페이즈 돌입 안내 알림 비활성화
+      prevBossPhaseRef.current = bossPhase;
+    } else {
+      prevBossPhaseRef.current = undefined;
+    }
+  }, [bossPhase, bossName, bossHp, bossCode, gameMode]);
 
   return (
     <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-3 sm:p-4 z-20 overflow-hidden">
@@ -171,8 +186,8 @@ export const HUD: React.FC<HUDProps> = ({
 
       {/* TOP SECTION: BOSS BAR & PLAYER INFO */}
       <div className="flex flex-col gap-2 w-full">
-        {/* Prominent Themed Boss Bar at Screen Top (별빛 및 ERROR 보스 전용) */}
-        {bossName && bossHp !== undefined && bossMaxHp !== undefined && bossHp > 0 &&
+        {/* Prominent Themed Boss Bar at Screen Top (별빛 및 ERROR 보스 전용, 난투 모드 제외) */}
+        {gameMode !== 'BRAWL' && bossName && bossHp !== undefined && bossMaxHp !== undefined && bossHp > 0 &&
           (bossCode === '3-11' || bossCode === 'ERROR' || bossName.includes('별빛') || bossName.toUpperCase().includes('ERROR')) && (
           <div className="w-full flex justify-center pointer-events-auto mb-1">
             <BossHealthBar
@@ -185,14 +200,46 @@ export const HUD: React.FC<HUDProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Player HP & Level Bar */}
-          <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2.5 shadow-xl pointer-events-auto flex flex-col gap-2 min-w-[240px]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* Top Left: Hardcore Elapsed Timer & Player HP/XP Card */}
+          <div className="flex flex-col gap-1.5 items-start">
+            {gameMode === 'HARDCORE' && hardcoreElapsed !== undefined && (
+              <div className="bg-slate-900/95 border-2 border-rose-500/70 backdrop-blur-md px-3.5 py-1.5 rounded-2xl shadow-xl shadow-rose-950/40 flex items-center gap-2.5 pointer-events-auto animate-fade-in">
+                <div className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0" />
+                <div className="text-left">
+                  <div className="text-[10px] text-rose-400 font-bold uppercase tracking-wider flex items-center gap-1">
+                    <span>💀 하드코어 경과 시간</span>
+                    <span className="text-rose-500/90 text-[9px] font-mono">(1목숨)</span>
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-rose-300 font-mono tabular-nums tracking-wider leading-none mt-0.5">
+                    {hardcoreElapsed.toFixed(2)}s
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Rank Mode Timer (별빛 보스전 타임어택) */}
+            {gameMode === 'RANK' && rankElapsed !== undefined && (
+              <div className="bg-slate-900/95 border-2 border-amber-500/70 backdrop-blur-md px-3.5 py-1.5 rounded-2xl shadow-xl shadow-amber-950/40 flex items-center gap-2.5 pointer-events-auto animate-fade-in">
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
+                <div className="text-left">
+                  <div className="text-[10px] text-amber-400 font-bold uppercase tracking-wider flex items-center gap-1">
+                    <span>⭐ 별빛 타임어택 경과 시간</span>
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-amber-300 font-mono tabular-nums tracking-wider leading-none mt-0.5">
+                    {rankElapsed.toFixed(2)}s
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Player HP & Level Bar */}
+            <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2.5 shadow-xl pointer-events-auto flex flex-col gap-2 min-w-[240px]">
             {/* HP Hearts */}
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-black text-rose-400 flex items-center gap-1 mr-1">
                 <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
-                HP {Math.ceil(hp)}/{maxHp}
+                HP {hp % 1 === 0 ? hp : hp.toFixed(1)}/{maxHp % 1 === 0 ? maxHp : maxHp.toFixed(1)}
               </span>
               {stats && stats.defense > 0 && (
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-indigo-950/90 text-indigo-300 border border-indigo-600 flex items-center gap-0.5 shadow-sm mr-1">
@@ -201,7 +248,7 @@ export const HUD: React.FC<HUDProps> = ({
                 </span>
               )}
               <div className="flex items-center gap-1 flex-wrap">
-                {Array.from({ length: Math.min(15, heartSlots) }).map((_, idx) => {
+                {Array.from({ length: Math.min(25, heartSlots) }).map((_, idx) => {
                   const isFull = idx < fullHearts;
                   const isHalf = idx === fullHearts && hasHalfHeart;
                   return (
@@ -296,6 +343,7 @@ export const HUD: React.FC<HUDProps> = ({
             )}
           </div>
         </div>
+      </div>
 
         {/* STATUS EFFECTS WARNING ROW */}
         {activeStatusEffects.length > 0 && (
@@ -342,13 +390,13 @@ export const HUD: React.FC<HUDProps> = ({
       {/* 모바일 컨트롤 모드 토글 (상단/중간에 작게 표시하여 언제든 켜고 끌 수 있음) */}
       <div className="absolute top-3 right-3 sm:top-4 sm:right-4 pointer-events-auto z-30">
         <button
-          onClick={() => setIsMobileMode(!isMobileMode)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black shadow-lg transition-all ${
+          onClick={handleToggleMobile}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black shadow-lg transition-all cursor-pointer ${
             isMobileMode
-              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 border-indigo-400 text-white animate-pulse'
+              ? 'bg-gradient-to-r from-indigo-600 via-sky-600 to-purple-600 border-sky-400 text-white shadow-sky-500/30'
               : 'bg-slate-900/80 hover:bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
           }`}
-          title="휴대폰 가상 조이스틱 및 터치 패드 켜기/끄기"
+          title="휴대폰 가상 조이스틱 및 조작 패드 켜기/끄기"
         >
           <Smartphone className="w-4 h-4" />
           <span>모바일 조작 {isMobileMode ? 'ON' : 'OFF'}</span>
@@ -397,11 +445,82 @@ export const HUD: React.FC<HUDProps> = ({
               onDash={onDash}
               dashCdRemaining={dashCdRemaining}
               dashCdTotal={dashCdTotal}
+              equippedUltimate={equippedUltimate}
+              ultimateCdRemaining={ultimateCdRemaining}
+              ultimateCdTotal={ultimateCdTotal}
+              ultimateDurationRemaining={ultimateDurationRemaining}
+              onTriggerUltimate={onTriggerUltimate}
+              onOpenUltimatePad={onOpenUltimatePad}
             />
           </div>
         ) : (
           /* 데스크톱 모드 액티브 스킬 바 */
           <div className="absolute bottom-4 right-4 flex items-center gap-2.5 bg-slate-900/90 backdrop-blur-md p-2.5 rounded-2xl border border-slate-700/80 shadow-2xl pointer-events-auto">
+
+            {/* Ultimate Skill Button [F] */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (equippedUltimate && ultimateCdRemaining <= 0) {
+                    onTriggerUltimate && onTriggerUltimate();
+                  } else if (!equippedUltimate) {
+                    onOpenUltimatePad && onOpenUltimatePad();
+                  }
+                }}
+                className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex flex-col items-center justify-center gap-0.5 border-2 transition-all cursor-pointer overflow-hidden ${
+                  ultimateDurationRemaining > 0
+                    ? 'bg-gradient-to-tr from-purple-600 via-pink-600 to-amber-500 border-white ring-2 ring-pink-400 shadow-pink-500/50 animate-pulse'
+                    : equippedUltimate && ultimateCdRemaining <= 0
+                    ? 'bg-gradient-to-tr from-amber-600/90 to-purple-600/90 hover:from-amber-500 hover:to-purple-500 border-amber-300 shadow-xl shadow-amber-500/30 active:scale-95 animate-pulse'
+                    : 'bg-slate-950/80 border-slate-800 opacity-60 cursor-not-allowed'
+                }`}
+                title={equippedUltimate ? `궁극기 발동 [F]` : '숫자 패드에서 궁극기를 먼저 장착하세요'}
+              >
+                <span className="absolute top-1 right-1.5 text-[9px] font-mono font-black bg-slate-900/90 px-1 rounded text-amber-300 border border-slate-700">
+                  [F]
+                </span>
+                <Sparkles className={`w-6 h-6 sm:w-7 sm:h-7 ${ultimateDurationRemaining > 0 ? 'text-pink-200 animate-spin' : 'text-amber-300'}`} />
+                <span className="text-[10px] font-black text-white truncate max-w-[50px]">
+                  {ultimateDurationRemaining > 0 ? '지속중' : equippedUltimate ? '궁극기' : '미장착'}
+                </span>
+
+                {/* 지속시간 오버레이 */}
+                {ultimateDurationRemaining > 0 && (
+                  <div className="absolute inset-0 bg-pink-950/85 flex flex-col items-center justify-center backdrop-blur-[1px] z-10">
+                    <span className="text-[9px] font-bold text-pink-200">지속시간</span>
+                    <span className="text-sm font-black font-mono text-white animate-pulse">
+                      {ultimateDurationRemaining.toFixed(1)}s
+                    </span>
+                  </div>
+                )}
+
+                {/* 쿨타임 오버레이 */}
+                {ultimateDurationRemaining <= 0 && ultimateCdRemaining > 0 && (
+                  <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-[1px] z-10">
+                    <span className="text-[9px] font-bold text-slate-400">쿨타임</span>
+                    <span className="text-sm font-black font-mono text-amber-400">
+                      {Math.ceil(ultimateCdRemaining)}s
+                    </span>
+                  </div>
+                )}
+              </button>
+
+              {/* Numpad Settings Button [U] */}
+              {onOpenUltimatePad && (
+                <button
+                  type="button"
+                  onClick={onOpenUltimatePad}
+                  className="w-8 h-14 sm:h-16 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/50 flex flex-col items-center justify-center gap-1 text-[9px] font-bold text-slate-300 hover:text-amber-300 transition-colors cursor-pointer"
+                  title="꿈뜨락 숫자 패드 궁극기 조합창 열기 [U]"
+                >
+                  <span className="text-[10px]">🔢</span>
+                  <span className="font-mono text-[8px] text-amber-400">[U]</span>
+                </button>
+              )}
+            </div>
+
             {/* Dash Button (Space / Shift) */}
             {onDash && (
               <button
@@ -446,7 +565,7 @@ export const HUD: React.FC<HUDProps> = ({
               ) : (
                 <>
                   <span className="text-[10px] font-black text-amber-400">수동 공격</span>
-                  <span className="text-xs font-bold text-emerald-300">30° 반경 (클릭)</span>
+                  <span className="text-xs font-bold text-emerald-300">공격 준비 (클릭)</span>
                 </>
               )}
             </div>

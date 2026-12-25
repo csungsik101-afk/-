@@ -13,6 +13,21 @@
         "read": "true",
         "write": "request.resource.data.clearTime is number && request.resource.data.clearTime > 0 && request.resource.data.nickname is string"
       }
+    },
+    "HardcoreClears": {
+      "collection": "hardcore_clears",
+      "fields": {
+        "playerId": { "type": "string", "description": "Unique player ID generated on client or device" },
+        "nickname": { "type": "string", "description": "Player nickname from ranking or custom (1-20 characters)" },
+        "clearTime": { "type": "number", "description": "Hardcore ERROR boss clear time in seconds" },
+        "playerClass": { "type": "string", "description": "Player class name used in hardcore clear" },
+        "clearedAt": { "type": "string", "description": "Timestamp of hardcore clear" },
+        "hasRankingRecord": { "type": "boolean", "description": "Flag indicating if player also has ranking record" }
+      },
+      "rules": {
+        "read": "true",
+        "write": "request.resource.data.clearTime is number && request.resource.data.clearTime > 0 && request.resource.data.nickname is string"
+      }
     }
   }
 }

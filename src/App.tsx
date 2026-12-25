@@ -14,6 +14,12 @@ import { HomeModeSelect } from './components/HomeModeSelect';
 import { BlueprintSelectionModal } from './components/BlueprintSelectionModal';
 import { BlueprintInventoryModal } from './components/BlueprintInventoryModal';
 import { RankingModal } from './components/RankingModal';
+import { AdminCodeModal } from './components/AdminCodeModal';
+import { AdminControlModal } from './components/AdminControlModal';
+import { UltimatePadModal } from './components/UltimatePadModal';
+import { UltimateType, ULTIMATE_DEFINITIONS, getUltimateBySum } from './types/ultimate';
+import { AdminSettings } from './types/admin';
+import { getStoredAdminSettings, saveAdminSettings, resetAdminSettingsToDefault } from './services/adminService';
 import { checkSatisfiedSynergies, calculateBlueprintStats } from './data/blueprints';
 import { PlayerStats, AcquiredSkill, ActiveStatusEffect, QuestState, SkillDefinition, EnemyEntity, PlayerClassType, CLASS_BASE_STATS, GameModeType } from './types/game';
 import { SKILL_DEFINITIONS, WAVE_CONFIGS } from './data/encyclopedia';
@@ -27,6 +33,7 @@ export default function App() {
   const [brawlElapsed, setBrawlElapsed] = useState<number>(0);
   const [currentWave, setCurrentWave] = useState<number>(1);
   const lastHealedWaveRef = useRef<number>(1);
+  const totalXpRef = useRef<number>(0);
   const [totalXp, setTotalXp] = useState<number>(0);
   const [lastSkillCheckXp, setLastSkillCheckXp] = useState<number>(0);
   const [level, setLevel] = useState<number>(1);
@@ -114,8 +121,13 @@ export default function App() {
   const [moveDirection, setMoveDirection] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isAttackPressed, setIsAttackPressed] = useState<boolean>(false);
   const [activeSkillTrigger, setActiveSkillTrigger] = useState<string | null>(null);
+  const [skillTriggerQueue, setSkillTriggerQueue] = useState<string[]>([]);
   const [attackCdRemaining, setAttackCdRemaining] = useState<number>(0);
   const [attackCdTotal, setAttackCdTotal] = useState<number>(0);
+
+  const queueSkillTrigger = useCallback((skillId: string) => {
+    setSkillTriggerQueue((prev) => [...prev, skillId]);
+  }, []);
 
   // Blueprint System State
   const [coupons, setCoupons] = useState<number>(0);
@@ -128,11 +140,98 @@ export default function App() {
   const [dashCdRemaining, setDashCdRemaining] = useState<number>(0);
   const [dashCdTotal, setDashCdTotal] = useState<number>(2.5);
   const hardcoreSkillsTriggeredRef = useRef<boolean>(false);
+  // 꿈뜨락 숫자 패드 궁극기 시스템 State (판마다 무작위 범위 생성)
+  const [isUltimatePadOpen, setIsUltimatePadOpen] = useState<boolean>(false);
+  const [equippedUltimate, setEquippedUltimate] = useState<UltimateType | null>(null);
+  const [ultimateTrigger, setUltimateTrigger] = useState<number>(0);
+  const [ultimateCdRemaining, setUltimateCdRemaining] = useState<number>(0);
+  const [ultimateCdTotal, setUltimateCdTotal] = useState<number>(50);
+  const [ultimateDurationRemaining, setUltimateDurationRemaining] = useState<number>(0);
 
-  // Global Ranking System State
+  const handleEquipUltimate = useCallback((ultType: UltimateType, path: number[]) => {
+    // Explicitly set the freshly chosen ultimate
+    setEquippedUltimate(ultType);
+    setUltimateCdRemaining(0);
+    setIsUltimatePadOpen(false);
+    try {
+      localStorage.setItem('byulbit_current_equipped_ult', ultType);
+    } catch (e) {}
+    const def = ULTIMATE_DEFINITIONS[ultType];
+    addNotification(`🎉 [궁극기 장착 완료!] 경로 (${path.join('→')}) 『${def.name}』 활성화! [F] 키 또는 버튼을 누르세요.`, '🔮', 'amber');
+    addNotification(`📜 [${def.name}] ${def.description}`, '⚡', 'cyan');
+  }, [addNotification]);
+
+  const handleTriggerUltimate = useCallback(() => {
+    const curUlt = equippedUltimate;
+    if (!curUlt) {
+      setIsUltimatePadOpen(true);
+      addNotification('🔢 먼저 숫자 패드에서 5개 숫자를 연결하여 궁극기를 장착하세요!', '⚡', 'amber');
+      return;
+    }
+    if (ultimateCdRemaining > 0 && !(adminSettings.isAdminActive && adminSettings.zeroCooldownUltimate)) {
+      addNotification(`⏳ 궁극기 쿨타임 중입니다 (${Math.ceil(ultimateCdRemaining)}초 남음)`, '⏳', 'slate');
+      return;
+    }
+    setUltimateTrigger((prev) => prev + 1);
+  }, [equippedUltimate, ultimateCdRemaining, addNotification]);
+
+
+  // Global Ranking & Hardcore Clear System State
   const [isRankingOpen, setIsRankingOpen] = useState<boolean>(false);
+  const [isAdminCodeOpen, setIsAdminCodeOpen] = useState<boolean>(false);
+  const [isAdminControlOpen, setIsAdminControlOpen] = useState<boolean>(false);
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('byulbit_admin_unlocked') === 'true';
+  });
+  const [adminSettings, setAdminSettings] = useState<AdminSettings>(() => getStoredAdminSettings());
+
+  // 관리자 설정 및 스킬 정의를 반영한 실시간 쿨타임 계산 헬퍼
+  const getEffectiveSkillCooldown = useCallback((skill: SkillDefinition): number => {
+    if (adminSettings.isAdminActive && adminSettings.skillStats) {
+      const adminStat = adminSettings.skillStats[skill.code];
+      if (adminStat && typeof adminStat.baseCooldown === 'number') {
+        return adminStat.baseCooldown;
+      }
+    }
+    return skill.cooldown ?? 5;
+  }, [adminSettings]);
+
+  // 난투 모드 설계도 창 10회 연속 열기 시 분 점프 시스템 (1, 2, 3, 4, 5분)
+  const [brawlBpOpenCount, setBrawlBpOpenCount] = useState<number>(0);
+  const [brawlCurrentTargetMin, setBrawlCurrentTargetMin] = useState<number>(1);
+  const [brawlSetTimeTrigger, setBrawlSetTimeTrigger] = useState<{ targetMinute: number; id: number } | null>(null);
+
+
+
+  const handleResetAdminSettings = useCallback(() => {
+    const defaultSettings = resetAdminSettingsToDefault();
+    setAdminSettings(defaultSettings);
+    addNotification('🔄 관리자 모드 모든 설정이 기본값으로 초기화되었습니다.', '✨', 'amber');
+  }, [addNotification]);
+
+  const handleLockAdmin = useCallback(() => {
+    setIsAdminUnlocked(false);
+    try {
+      localStorage.removeItem('byulbit_admin_unlocked');
+    } catch (e) {}
+    addNotification('🔒 관리자 인증이 잠겼습니다.', '🛡️', 'slate');
+  }, [addNotification]);
+
+  const handleUpdateAdminSettings = useCallback((newSettings: AdminSettings) => {
+    setAdminSettings(newSettings);
+    saveAdminSettings(newSettings);
+  }, []);
   const [rankElapsed, setRankElapsed] = useState<number>(0);
   const [rankClearTime, setRankClearTime] = useState<number>(0);
+  const [hardcoreElapsed, setHardcoreElapsed] = useState<number>(0);
+  const [hardcoreClearTime, setHardcoreClearTime] = useState<number>(0);
+  const [rankingTab, setRankingTab] = useState<'RANK' | 'HARDCORE'>('RANK');
+
+  // Mobile Mode State (Auto-detected on small screen or touch, with manual toggle)
+  const [isMobileMode, setIsMobileMode] = useState<boolean>(() => {
+    return typeof window !== 'undefined' && (window.innerWidth <= 1024 || 'ontouchstart' in window);
+  });
 
   // Track whether the player has finished picking skills and blueprints
   const isSkillsReady = !isSkillSelectOpen && pendingSkillSelections === 0 && !isBlueprintSelectionOpen;
@@ -199,12 +298,18 @@ export default function App() {
 
   // Active Boss Type for BGM pitch modulation & screen hue shift
   const activeBossType: 'STARLIGHT' | 'ERROR' | null = useMemo(() => {
+    if (gameMode === 'BRAWL') return null;
     if (bossInfo.name && bossInfo.hp !== undefined && bossInfo.hp > 0) {
       if (bossInfo.code === '3-11' || bossInfo.name.includes('별빛')) return 'STARLIGHT';
       if (bossInfo.code === 'ERROR' || bossInfo.name.toUpperCase().includes('ERROR')) return 'ERROR';
     }
     return null;
-  }, [bossInfo.name, bossInfo.hp, bossInfo.code]);
+  }, [bossInfo.name, bossInfo.hp, bossInfo.code, gameMode]);
+
+  // Clear boss UI info whenever game mode changes (especially entering Brawl mode)
+  useEffect(() => {
+    setBossInfo({});
+  }, [gameMode]);
 
   useEffect(() => {
     sound.setBossTheme(activeBossType);
@@ -233,24 +338,39 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [currentWave, effectiveStats.maxHp, addNotification]);
 
+  const lastSkillCheckXpRef = useRef<number>(0);
+
   // --- XP & LEVEL UP HANDLING ---
   const addXp = useCallback((amount: number) => {
-    setTotalXp((prev) => {
-      const newTotal = prev + amount;
-      const prevLevel = Math.floor(prev / 50) + 1;
-      const newLevel = Math.floor(newTotal / 50) + 1;
+    if (amount <= 0) return;
+    const currentTotal = totalXpRef.current;
+    const newTotal = currentTotal + amount;
+    totalXpRef.current = newTotal;
+    setTotalXp(newTotal);
 
-      if (newLevel > prevLevel) {
-        sound.playLevelUp();
-        const levelDiff = newLevel - prevLevel;
-        setLevel(newLevel);
-        setUnspentPoints((pts) => pts + levelDiff);
-        // Also heal player a bit upon leveling up!
-        setHp((h) => Math.min(effectiveStats.maxHp, h + 1));
+    const prevLevel = Math.floor(currentTotal / 50) + 1;
+    const newLevel = Math.floor(newTotal / 50) + 1;
+
+    if (newLevel > prevLevel) {
+      sound.playLevelUp();
+      const levelDiff = newLevel - prevLevel;
+      setLevel(newLevel);
+      setUnspentPoints((pts) => pts + levelDiff);
+      // Also heal player a bit upon leveling up!
+      setHp((h) => Math.min(effectiveStats.maxHp, h + 1));
+    }
+
+    // 100 XP 단위 스킬 가챠 누적 체크 (관리자 모드에서 스킬 획득 안 받기 설정 시 스킵)
+    if (newTotal >= lastSkillCheckXpRef.current + 100) {
+      const count = Math.floor((newTotal - lastSkillCheckXpRef.current) / 100);
+      if (count > 0) {
+        lastSkillCheckXpRef.current += count * 100;
+        setLastSkillCheckXp(lastSkillCheckXpRef.current);
+        if (!(adminSettings.isAdminActive && adminSettings.disableLevelUpSkills)) {
+          setPendingSkillSelections((p) => p + count);
+        }
       }
-
-      return newTotal;
-    });
+    }
   }, [effectiveStats.maxHp]);
 
   // --- AUTOMATIC RANDOM STAT UPGRADE UPON LEVEL UP ---
@@ -269,7 +389,7 @@ export default function App() {
         const eligible: { key: keyof PlayerStats; name: string }[] = [];
         if (next.attackPoints < 30) eligible.push({ key: 'attackPoints', name: '공격력' });
         if (next.moveSpeedPoints < 30) eligible.push({ key: 'moveSpeedPoints', name: '이동 속도' });
-        if (next.maxHpPoints < 30) eligible.push({ key: 'maxHpPoints', name: '최대 체력' });
+        if (next.maxHpPoints < 10) eligible.push({ key: 'maxHpPoints', name: '최대 체력' });
         if (next.attackSpeedPoints < 30) eligible.push({ key: 'attackSpeedPoints', name: '공격 속도' });
         if (next.rangePoints < 30) eligible.push({ key: 'rangePoints', name: '공격 사거리' });
         if (next.regenSpeedPoints < 10) eligible.push({ key: 'regenSpeedPoints', name: '재생 속도' });
@@ -286,7 +406,7 @@ export default function App() {
           } else if (picked.key === 'maxHpPoints') {
             next.maxHpPoints++;
             const oldMax = next.maxHp;
-            next.maxHp = baseHp * (1 + next.maxHpPoints * 0.012);
+            next.maxHp = baseHp + next.maxHpPoints * 0.5;
             setHp((h) => Math.min(next.maxHp, h + (next.maxHp - oldMax)));
           } else if (picked.key === 'attackSpeedPoints') {
             next.attackSpeedPoints++;
@@ -312,7 +432,7 @@ export default function App() {
   // --- SKILL DRAW HELPER ---
   const triggerNextSkillDraw = useCallback(() => {
     // Draw 3 random skills weighted by probability
-    const available = [...SKILL_DEFINITIONS];
+    const available = SKILL_DEFINITIONS.filter((s) => s.probability > 0);
     const drawn: SkillDefinition[] = [];
     while (drawn.length < 3 && available.length > 0) {
       const totalWeight = available.reduce((acc, s) => acc + s.probability, 0);
@@ -341,16 +461,50 @@ export default function App() {
       if (count > 0) {
         const nextThreshold = lastSkillCheckXp + count * 100;
         setLastSkillCheckXp(nextThreshold);
-        setPendingSkillSelections((prev) => {
-          const nextCount = prev + count;
-          if (!isSkillSelectOpen) {
-            triggerNextSkillDraw();
-          }
-          return nextCount;
-        });
+        setPendingSkillSelections((prev) => prev + count);
       }
     }
-  }, [totalXp, lastSkillCheckXp, isSkillSelectOpen, triggerNextSkillDraw]);
+  }, [totalXp, lastSkillCheckXp]);
+
+  // --- PERSISTENT SKILL SELECTION QUEUE PROCESSOR ---
+  useEffect(() => {
+    if (adminSettings.isAdminActive && adminSettings.disableLevelUpSkills) {
+      if (isSkillSelectOpen) setIsSkillSelectOpen(false);
+      return;
+    }
+    if (
+      pendingSkillSelections > 0 &&
+      !isSkillSelectOpen &&
+      !isBlueprintSelectionOpen &&
+      !isGameOverOpen &&
+      playerClass !== null
+    ) {
+      triggerNextSkillDraw();
+    }
+  }, [
+    pendingSkillSelections,
+    isSkillSelectOpen,
+    isBlueprintSelectionOpen,
+    isGameOverOpen,
+    playerClass,
+    triggerNextSkillDraw,
+  ]);
+
+  // --- SKILL TRIGGER QUEUE PROCESSOR (Handles stacked easter egg, rapid skill triggers, etc.) ---
+  useEffect(() => {
+    if (activeSkillTrigger === null && skillTriggerQueue.length > 0 && !isSkillSelectOpen && playerClass !== null && gameMode !== null) {
+      const delay = skillTriggerQueue.length > 1 ? 120 : 0;
+      const timer = setTimeout(() => {
+        setSkillTriggerQueue((prev) => {
+          if (prev.length === 0) return prev;
+          const next = prev[0];
+          setActiveSkillTrigger(next);
+          return prev.slice(1);
+        });
+      }, delay);
+      return () => clearTimeout(timer);
+    }
+  }, [activeSkillTrigger, skillTriggerQueue, isSkillSelectOpen, playerClass, gameMode]);
 
   // --- STAT RESET EFFECT (RESEMARAMON DEBUFF) ---
   useEffect(() => {
@@ -417,13 +571,71 @@ export default function App() {
     });
     setHp(base.maxHp);
 
+    // 꿈뜨락 궁극기 초기화 및 관리자 사전 장착 궁극기 판정
+    const adminUlt = adminSettings.isAdminActive ? adminSettings.startingUltimate : null;
+    if (adminUlt) {
+      setEquippedUltimate(adminUlt);
+      setIsUltimatePadOpen(false);
+      setUltimateCdRemaining(0);
+      try { localStorage.setItem('byulbit_current_equipped_ult', adminUlt); } catch (e) {}
+      const def = ULTIMATE_DEFINITIONS[adminUlt];
+      addNotification(`⚡ [관리자 특권] 『${def.name}』 사전 장착 출격!`, '🔮', 'purple');
+    } else {
+      setEquippedUltimate(null);
+      try { localStorage.removeItem('byulbit_current_equipped_ult'); } catch (e) {}
+      setUltimateCdRemaining(0);
+      setIsUltimatePadOpen(true);
+      addNotification('🔢 꿈뜨락 모드 진입: 시작 전 숫자 패드에서 궁극기를 먼저 조합하세요!', '🔮', 'amber');
+    }
+
+    // 관리자 모드 시작 프리셋 (스킬 및 설계도)
+    const isAdminActive = adminSettings.isAdminActive;
+    let initialSkills: AcquiredSkill[] = [];
+    if (isAdminActive && Object.keys(adminSettings.startingSkills).length > 0) {
+      Object.entries(adminSettings.startingSkills).forEach(([code, countVal]) => {
+        const count = Number(countVal);
+        if (count > 0) {
+          const def = SKILL_DEFINITIONS.find((s) => s.code === code);
+          if (def) {
+            initialSkills.push({
+              id: def.id,
+              definition: def,
+              level: count,
+              currentCooldown: 0,
+            });
+          }
+        }
+      });
+      setAcquiredSkills(initialSkills);
+      addNotification('🛡️ 관리자 프리셋: ' + initialSkills.length + '개 스킬 지급 완료!', '⚡', 'emerald');
+    }
+
+    // 관리자 사전 장착 설계도
+    let initialBps: string[] = [];
+    if (isAdminActive && adminSettings.startingBlueprints.length > 0) {
+      initialBps = [...adminSettings.startingBlueprints];
+      setOwnedBlueprints(initialBps);
+      addNotification('📜 관리자 설계도: ' + initialBps.length + '개 장비 장착 출격!', '🛡️', 'cyan');
+    }
+
+    // 모드별 쿠폰 및 설계도 오픈 판정 (관리자 전모드 허용 포함)
+    const allowBpAllModes = isAdminActive && adminSettings.allowBlueprintsInAllModes;
+    const adminCouponCount = isAdminActive ? adminSettings.blueprintCouponsToGive : 0;
+
     if (gameMode === 'HARDCORE') {
-      setCoupons(3);
-      setOwnedBlueprints([]);
+      const hcCoupons = isAdminActive && adminCouponCount > 0 ? adminCouponCount : 3;
+      setCoupons(hcCoupons);
+      if (!isAdminActive) setOwnedBlueprints([]);
       setIsBlueprintSelectionOpen(true);
-    } else if (gameMode === 'RANK') {
+    } else if (allowBpAllModes && adminCouponCount > 0) {
+      setCoupons(adminCouponCount);
+      setIsBlueprintSelectionOpen(true);
+      addNotification('📜 관리자 권한: ' + adminCouponCount + '개 설계도 선택 쿠폰 지급!', '🎁', 'amber');
+    }
+
+    if (gameMode === 'RANK') {
       // 랭크 모드: 시작 후 20회 스킬을 획득 후 시작
-      setPendingSkillSelections(20);
+      setPendingSkillSelections((prev) => prev + 20);
       triggerNextSkillDraw();
       addNotification('⭐ 랭크 모드 돌입: 스킬 20회 선택 혜택이 주어집니다!', '🏆', 'amber');
     }
@@ -433,11 +645,22 @@ export default function App() {
   const handleUpgradeStat = (statKey: keyof PlayerStats) => {
     if (unspentPoints <= 0) return;
 
+    // Direct cap checks to avoid unneeded state updates
+    if (statKey === 'attackPoints' && stats.attackPoints >= 30) return;
+    if (statKey === 'moveSpeedPoints' && stats.moveSpeedPoints >= 30) return;
+    if (statKey === 'maxHpPoints' && stats.maxHpPoints >= 10) return;
+    if (statKey === 'attackSpeedPoints' && stats.attackSpeedPoints >= 30) return;
+    if (statKey === 'rangePoints' && stats.rangePoints >= 30) return;
+    if (statKey === 'regenSpeedPoints' && stats.regenSpeedPoints >= 10) return;
+
     const base = CLASS_BASE_STATS[playerClass || 'ASSASSIN'];
     const baseAtk = base.attack;
     const baseSpd = base.moveSpeed;
     const baseHp = base.maxHp;
     const baseAtkSpd = base.attackSpeed;
+
+    // Deduct exactly 1 point cleanly
+    setUnspentPoints((pts) => Math.max(0, pts - 1));
 
     setStats((prev) => {
       const next = { ...prev };
@@ -447,10 +670,10 @@ export default function App() {
       } else if (statKey === 'moveSpeedPoints' && next.moveSpeedPoints < 30) {
         next.moveSpeedPoints++;
         next.moveSpeed = baseSpd * (1 + next.moveSpeedPoints * 0.017);
-      } else if (statKey === 'maxHpPoints' && next.maxHpPoints < 30) {
+      } else if (statKey === 'maxHpPoints' && next.maxHpPoints < 10) {
         next.maxHpPoints++;
         const oldMax = next.maxHp;
-        next.maxHp = baseHp * (1 + next.maxHpPoints * 0.012);
+        next.maxHp = baseHp + next.maxHpPoints * 0.5;
         setHp((h) => Math.min(next.maxHp, h + (next.maxHp - oldMax)));
       } else if (statKey === 'attackSpeedPoints' && next.attackSpeedPoints < 30) {
         next.attackSpeedPoints++;
@@ -461,34 +684,31 @@ export default function App() {
       } else if (statKey === 'regenSpeedPoints' && next.regenSpeedPoints < 10) {
         next.regenSpeedPoints++;
         next.regenSpeed = 1 * (1 + next.regenSpeedPoints * 0.012);
-      } else {
-        return prev;
       }
-      setUnspentPoints((pts) => Math.max(0, pts - 1));
       return next;
     });
   };
 
   // --- SKILL SELECTION ---
-  const handleSelectSkill = (skill: SkillDefinition) => {
+  const handleSelectSkill = useCallback((skill: SkillDefinition) => {
     if (skill.code === '10-8') {
-      // Instant Easter Egg Star Rain
-      setActiveSkillTrigger('10-8_STAR_EASTER_EGG');
-    } else {
-      setAcquiredSkills((prev) => {
-        const existing = prev.find((s) => s.definition.id === skill.id);
-        if (existing) {
-          return prev.map((s) =>
-            s.definition.id === skill.id ? { ...s, level: s.level + 1 } : s
-          );
-        } else {
-          return [
-            ...prev,
-            { id: skill.id, definition: skill, level: 1, currentCooldown: 0 },
-          ];
-        }
-      });
+      // Instant Easter Egg Star Rain queued
+      queueSkillTrigger('10-8_STAR_EASTER_EGG');
     }
+
+    setAcquiredSkills((prev) => {
+      const existing = prev.find((s) => s.definition.id === skill.id);
+      if (existing) {
+        return prev.map((s) =>
+          s.definition.id === skill.id ? { ...s, level: s.level + 1 } : s
+        );
+      } else {
+        return [
+          ...prev,
+          { id: skill.id, definition: skill, level: 1, currentCooldown: 0 },
+        ];
+      }
+    });
 
     setPendingSkillSelections((prev) => {
       const nextPending = Math.max(0, prev - 1);
@@ -499,7 +719,60 @@ export default function App() {
       }
       return nextPending;
     });
-  };
+  }, [triggerNextSkillDraw, queueSkillTrigger]);
+
+  // --- QUICK AUTO-PICK ALL REMAINING SKILLS ---
+  const handleSkipSkillSelection = useCallback(() => {
+    setIsSkillSelectOpen(false);
+    setPendingSkillSelections(0);
+    addNotification('🚫 스킬 선택을 건너뛰었습니다.', '⚡', 'slate');
+  }, [addNotification]);
+
+  const handleAutoPickAll = useCallback(() => {
+    if (pendingSkillSelections <= 0) return;
+    const countToPick = pendingSkillSelections;
+
+    sound.playLevelUp();
+    setAcquiredSkills((prev) => {
+      let currentSkills = [...prev];
+      for (let i = 0; i < countToPick; i++) {
+        const validPool = SKILL_DEFINITIONS.filter((s) => s.probability > 0);
+        const totalWeight = validPool.reduce((acc, s) => acc + s.probability, 0);
+        let rand = Math.random() * totalWeight;
+        let picked = validPool[0];
+        for (const s of validPool) {
+          rand -= s.probability;
+          if (rand <= 0) {
+            picked = s;
+            break;
+          }
+        }
+
+        if (picked.code === '10-8') {
+          queueSkillTrigger('10-8_STAR_EASTER_EGG');
+        }
+
+        const existing = currentSkills.find((s) => s.definition.id === picked.id);
+        if (existing) {
+          currentSkills = currentSkills.map((s) =>
+            s.definition.id === picked.id ? { ...s, level: s.level + 1 } : s
+          );
+        } else {
+          currentSkills.push({
+            id: picked.id,
+            definition: picked,
+            level: 1,
+            currentCooldown: 0,
+          });
+        }
+      }
+      return currentSkills;
+    });
+
+    setPendingSkillSelections(0);
+    setIsSkillSelectOpen(false);
+    addNotification(`🎁 남은 스킬 ${countToPick}개를 모두 자동 수령 완료했습니다!`, '⚡', 'emerald');
+  }, [pendingSkillSelections, addNotification, queueSkillTrigger]);
 
   // --- TICK COOL DOWNS & REGEN (Every 1 second) ---
   useEffect(() => {
@@ -554,6 +827,7 @@ export default function App() {
     isBlueprintSelectionOpen,
     isBlueprintInventoryOpen,
     isRankingOpen,
+    getEffectiveSkillCooldown,
   ]);
 
   // --- WAVE CLEAR CALLBACK ---
@@ -612,16 +886,18 @@ export default function App() {
     }
 
     // 최종 보스 처치 즉시 게임 클리어 처리 (별빛 또는 하드코어 ERROR)
-    if (enemy.code === '3-11') {
-      if (gameMode === 'RANK') {
-        setRankClearTime((prev) => (prev > 0 ? prev : rankElapsed));
-        handleWaveClear();
-      } else if (currentWave >= 6) {
+    
+      if (enemy.code === '3-11') {
+        if (gameMode === 'RANK') {
+          setRankClearTime((prev) => (prev > 0 ? prev : rankElapsed));
+          handleWaveClear();
+        } else if (currentWave >= 6) {
+          handleWaveClear();
+        }
+      } else if (enemy.code === 'ERROR' && gameMode === 'HARDCORE') {
+        setHardcoreClearTime((prev) => (prev > 0 ? prev : hardcoreElapsed));
         handleWaveClear();
       }
-    } else if (enemy.code === 'ERROR' && gameMode === 'HARDCORE') {
-      handleWaveClear();
-    }
 
     if (enemy.category === 'BUG') {
       setKilledBugCount((prev) => prev + 1);
@@ -648,6 +924,9 @@ export default function App() {
         if (gameMode === 'HARDCORE') {
           setIsVictory(false);
           setIsGameOverOpen(true);
+        // 플레이어 사망 시 장착 궁극기 초기화 (다음 판에서 새로 선택)
+        setEquippedUltimate(null);
+        setUltimateCdRemaining(0);
           return 0;
         }
 
@@ -656,15 +935,31 @@ export default function App() {
         const alreadyGhost = activeStatusEffects.some((e) => e.type === 'REVIVAL_GHOST');
 
         if (hasLastStrike && !alreadyGhost && !isInstantDeath) {
-          setActiveStatusEffects((prev) => [
-            ...prev,
-            { type: 'REVIVAL_GHOST', duration: 10, maxDuration: 10 },
-          ]);
+          // Calculate admin or stack duration
+          const lastStrikeSkill = acquiredSkills.find((s) => s.definition.code === '10-5');
+          const lvl = lastStrikeSkill ? lastStrikeSkill.level : 1;
+          const adminCfg = adminSettings.isAdminActive ? adminSettings.skillStats?.['10-5'] : undefined;
+          const baseDuration = adminCfg?.ghostDuration ?? 10;
+          const reductionPerStack = adminCfg?.durationReductionPerStack ?? 1;
+          const ghostDur = Math.max(3, baseDuration - (lvl - 1) * reductionPerStack);
+
+          setActiveStatusEffects((prev) => {
+            if (prev.some((e) => e.type === 'REVIVAL_GHOST')) return prev;
+            return [...prev, { type: 'REVIVAL_GHOST', duration: ghostDur, maxDuration: ghostDur }];
+          });
+
+          // Single clean notification without double triggering
+          addNotification('👻 [10-5 마지막 일격 발동!] 유령 상태로 전장 잔류! 제한 시간 내 보스를 처치하면 완전 부활!', '👻', 'rose');
+          sound.playWarning();
+
           return 0.1; // surviving at 0.1 HP during ghost state
-        } else {
+        } else if (!alreadyGhost) {
           setIsVictory(false);
           setIsGameOverOpen(true);
           return 0;
+        } else {
+          // Already in ghost state and took damage: immune or remain at 0.1
+          return 0.1;
         }
       }
       return nextHp;
@@ -694,6 +989,8 @@ export default function App() {
     }
   };
 
+  const isClaimingQuestRef = useRef<boolean>(false);
+
   // --- CLAIM QUEST REWARD ---
   const handleClaimQuest = (questId: string) => {
     if (questId === 'DEVELOPER_CHEAT_WAVE6') {
@@ -702,26 +999,49 @@ export default function App() {
       setIsQuestsOpen(false);
       return;
     }
-    const q = quests.find((item) => item.id === questId);
-    if (q && q.completed && !q.claimed) {
-      addXp(q.rewardXp);
-      sound.playLevelUp();
-      // Cycle/reset quest for next round but carry over extra progress
-      setQuests((prev) =>
-        prev.map((item) => {
-          if (item.id === questId) {
-            const nextCount = Math.max(0, item.currentCount - item.targetCount);
-            return {
-              ...item,
-              currentCount: nextCount,
-              completed: nextCount >= item.targetCount,
-              claimed: false,
-            };
-          }
-          return item;
-        })
-      );
+
+    if (isClaimingQuestRef.current) return;
+
+    const targetQuest = quests.find((item) => item.id === questId);
+    if (!targetQuest || !targetQuest.completed || targetQuest.claimed) {
+      return;
     }
+
+    isClaimingQuestRef.current = true;
+    setTimeout(() => {
+      isClaimingQuestRef.current = false;
+    }, 400);
+
+    const cycles = Math.max(1, Math.floor(targetQuest.currentCount / targetQuest.targetCount));
+    const totalXpGain = cycles * targetQuest.rewardXp;
+    const remainingCount = targetQuest.currentCount - (cycles * targetQuest.targetCount);
+
+    // 1. 단 1회만 정확히 XP 및 알림 실행
+    addXp(totalXpGain);
+    sound.playLevelUp();
+    addNotification(
+      `📜 퀘스트 ${cycles > 1 ? `${cycles}회 일괄 완료! ` : '완료! '}+${totalXpGain} XP 획득!`,
+      '✨',
+      'amber'
+    );
+
+    // 2. 퀘스트 창 닫기
+    setIsQuestsOpen(false);
+
+    // 3. 순수 상태 갱신만 수행
+    setQuests((prevQuests) =>
+      prevQuests.map((item) => {
+        if (item.id === questId) {
+          return {
+            ...item,
+            currentCount: remainingCount,
+            completed: remainingCount >= item.targetCount,
+            claimed: false,
+          };
+        }
+        return item;
+      })
+    );
   };
 
   // --- RESTART GAME ---
@@ -731,11 +1051,15 @@ export default function App() {
     setBrawlElapsed(0);
     setRankElapsed(0);
     setRankClearTime(0);
+    setHardcoreElapsed(0);
+    setHardcoreClearTime(0);
     setIsRankingOpen(false);
     setCurrentWave(1);
     lastHealedWaveRef.current = 1;
+    totalXpRef.current = 0;
     setTotalXp(0);
     setLastSkillCheckXp(0);
+    lastSkillCheckXpRef.current = 0;
     setPendingSkillSelections(0);
     setQuestOpenCount(0);
     setLastQuestOpenTime(0);
@@ -764,6 +1088,7 @@ export default function App() {
     setEnemiesKilled(0);
     setBossesKilled(0);
     setKilledBugCount(0);
+    setBossInfo({});
     setIsGameOverOpen(false);
     setIsVictory(false);
     setIsSkillSelectOpen(false);
@@ -774,6 +1099,12 @@ export default function App() {
     setIsBlueprintInventoryOpen(false);
     setDashTrigger(0);
     setDashCdRemaining(0);
+    // 사망 또는 재시작 시 장착 궁극기 초기화 및 새로운 무작위 범위 생성
+    setEquippedUltimate(null);
+    setUltimateCdRemaining(0);
+    setIsUltimatePadOpen(false);
+    setActiveSkillTrigger(null);
+    setSkillTriggerQueue([]);
     setQuests([
       {
         id: 'q1',
@@ -815,7 +1146,7 @@ export default function App() {
     // 하드코어 모드 시작 시 20회 스킬 뽑기 발동
     if (gameMode === 'HARDCORE' && !hardcoreSkillsTriggeredRef.current) {
       hardcoreSkillsTriggeredRef.current = true;
-      setPendingSkillSelections(20);
+      setPendingSkillSelections((prev) => prev + 20);
       triggerNextSkillDraw();
       addNotification('하드코어 특별 보급: 스킬 20회 뽑기 가동!', '🎁', 'cyan');
     }
@@ -825,11 +1156,73 @@ export default function App() {
     setIsBlueprintSelectionOpen(false);
     if (gameMode === 'HARDCORE' && !hardcoreSkillsTriggeredRef.current) {
       hardcoreSkillsTriggeredRef.current = true;
-      setPendingSkillSelections(20);
+      setPendingSkillSelections((prev) => prev + 20);
       triggerNextSkillDraw();
       addNotification('하드코어 특별 보급: 스킬 20회 뽑기 가동!', '🎁', 'cyan');
     }
   };
+
+  // Global ESC Key Handler to close open modals
+  useEffect(() => {
+    const handleEscKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.code === 'Escape') {
+        // Close modals in priority order
+        if (isAdminControlOpen) {
+          setIsAdminControlOpen(false);
+          return;
+        }
+        if (isAdminCodeOpen) {
+          setIsAdminCodeOpen(false);
+          return;
+        }
+        if (isStatsOpen) {
+          setIsStatsOpen(false);
+          return;
+        }
+        if (isQuestsOpen) {
+          setIsQuestsOpen(false);
+          return;
+        }
+        if (isCodexOpen) {
+          setIsCodexOpen(false);
+          return;
+        }
+        if (isBlueprintInventoryOpen) {
+          setIsBlueprintInventoryOpen(false);
+          return;
+        }
+        if (isBlueprintSelectionOpen) {
+          handleCloseBlueprintSelection();
+          return;
+        }
+        if (isRankingOpen) {
+          setIsRankingOpen(false);
+          return;
+        }
+        // If skill select is open and admin mode is active, allow skipping via ESC
+        if (isSkillSelectOpen && adminSettings.isAdminActive) {
+          handleSkipSkillSelection();
+          return;
+        }
+      }
+    };
+    window.addEventListener('keydown', handleEscKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleEscKeyDown);
+    };
+  }, [
+    isAdminControlOpen,
+    isAdminCodeOpen,
+    isStatsOpen,
+    isQuestsOpen,
+    isCodexOpen,
+    isBlueprintInventoryOpen,
+    isBlueprintSelectionOpen,
+    isRankingOpen,
+    isSkillSelectOpen,
+    adminSettings.isAdminActive,
+    handleSkipSkillSelection,
+  ]);
 
   // Keyboard shortcut for Skills (E, Q, R)
   useEffect(() => {
@@ -853,38 +1246,68 @@ export default function App() {
         isGameOverOpen ||
         isBlueprintSelectionOpen ||
         isBlueprintInventoryOpen ||
-        isRankingOpen
+        isRankingOpen ||
+        isAdminCodeOpen
       ) {
         return;
       }
 
+      if (!e?.key) return;
       const key = e.key;
       const activeList = acquiredSkills.filter((s) => s.definition.type === 'ACTIVE');
 
       let targetIndex = -1;
       const num = parseInt(key, 10);
+      const isKeyE = e.code === 'KeyE' || key.toLowerCase?.() === 'e' || key === 'ㄷ';
+      const isKeyQ = e.code === 'KeyQ' || key.toLowerCase?.() === 'q' || key === 'ㅂ';
+
+      // [F] Ultimate activation
+      if (e.code === 'KeyF' || key.toLowerCase?.() === 'f' || key === 'ㄹ') {
+        handleTriggerUltimate();
+        return;
+      }
+
+      // [U] Ultimate Numpad Pad open (단, 이미 궁극기를 고른 상태라면 사망 전까지 변경 불가)
+      if (e.code === 'KeyU' || key.toLowerCase?.() === 'u' || key === 'ㅕ') {
+        if (equippedUltimate) {
+          addNotification('🔒 궁극기는 사망 전까지 다른 궁극기로 교체할 수 없습니다!', '🛡️', 'slate');
+        } else {
+          setIsUltimatePadOpen((prev) => !prev);
+        }
+        return;
+      }
+
+      // Space / Shift Dash
+      if (e.key === ' ' || e.key === 'Shift') {
+        setDashTrigger((t) => t + 1);
+        return;
+      }
+
       if (!isNaN(num) && num >= 1 && num <= activeList.length) {
         targetIndex = num - 1;
-      } else if (key.toLowerCase() === 'e') {
+      } else if (isKeyE) {
         targetIndex = 0;
-      } else if (key.toLowerCase() === 'q') {
+      } else if (isKeyQ) {
         targetIndex = 1;
-      } else if (key.toLowerCase() === 'r') {
+      } else if (e.code === 'KeyR' || key.toLowerCase?.() === 'r' || key === 'ㄱ') {
         targetIndex = 2;
       }
 
       if (targetIndex >= 0 && activeList[targetIndex] && activeList[targetIndex].currentCooldown <= 0) {
         const targetSkill = activeList[targetIndex];
-        setActiveSkillTrigger(targetSkill.id);
+        queueSkillTrigger(targetSkill.id);
         setAcquiredSkills((prev) =>
           prev.map((s) =>
-            s.id === targetSkill.id ? { ...s, currentCooldown: s.definition.cooldown || 5 } : s
+            s.id === targetSkill.id ? { ...s, currentCooldown: getEffectiveSkillCooldown(s.definition) } : s
           )
         );
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [
     acquiredSkills,
     playerClass,
@@ -897,10 +1320,21 @@ export default function App() {
     isBlueprintSelectionOpen,
     isBlueprintInventoryOpen,
     isRankingOpen,
+    isUltimatePadOpen,
+    handleTriggerUltimate,
   ]);
 
   const unclaimedQuestsCount = quests.filter((q) => q.completed && !q.claimed).length;
   const currentWaveConfig = WAVE_CONFIGS.find((w) => w.waveNumber === currentWave) || null;
+  const rankWaveConfig = useMemo(() => ({
+    waveNumber: 1,
+    title: '⭐ 랭크 모드: 최종 보스 「별빛」',
+    bossCode: '3-11_STARLIGHT_BOSS',
+    bugCode: '',
+    description: '최종 보스 별빛과의 1:1 보스전! 11-1 조무래기 없이 오직 별빛만을 상대합니다.',
+    rewardText: '최단 시간 클리어 & 글로벌 명예의 전당 등록',
+  }), []);
+  const activeWaveConfig = gameMode === 'RANK' ? rankWaveConfig : currentWaveConfig;
 
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-slate-950 text-slate-100 font-sans overflow-hidden">
@@ -917,13 +1351,48 @@ export default function App() {
         onOpenStats={() => setIsStatsOpen(true)}
         onRestart={handleRestart}
         onOpenBlueprints={() => {
+          if (gameMode === 'BRAWL') {
+            // 현재 시간에 따른 다음 분 계산:
+            // 0~59초 -> 1분으로 워프
+            // 60~119초 -> 2분으로 워프
+            // 120~179초 -> 3분으로 워프
+            // 180~239초 -> 4분으로 워프
+            // 240~299초 -> 5분으로 워프
+            // 300초 이상 -> 6분(보스 총공격)으로 워프
+            const nextMinuteTarget = Math.min(6, Math.floor(brawlElapsed / 60) + 1);
+
+            setBrawlBpOpenCount((prev) => {
+              const next = prev + 1;
+              if (next >= 10) {
+                setBrawlSetTimeTrigger({ targetMinute: nextMinuteTarget, id: Date.now() });
+                sound.playLevelUp?.();
+                addNotification(
+                  `⏩ [비기] 설계도 10회 완성! ${nextMinuteTarget === 6 ? '6분(보스 총공격)' : `${nextMinuteTarget}분`}으로 시간 도약!`,
+                  '⏳',
+                  'cyan'
+                );
+                return 0;
+              } else {
+                addNotification(
+                  `📜 설계도 조작: ${next}/10회 (10회 시 ${nextMinuteTarget === 6 ? '6분(보스)' : `${nextMinuteTarget}분`} 워프)`,
+                  '⚡',
+                  'amber'
+                );
+                return next;
+              }
+            });
+          }
           if (coupons > 0) {
             setIsBlueprintSelectionOpen(true);
           } else {
             setIsBlueprintInventoryOpen(true);
           }
         }}
-        onOpenRanking={() => setIsRankingOpen(true)}
+        onOpenRanking={(tab) => {
+          setRankingTab(tab || (gameMode === 'HARDCORE' ? 'HARDCORE' : 'RANK'));
+          setIsRankingOpen(true);
+        }}
+        onOpenAdminCode={() => setIsAdminCodeOpen(true)}
         blueprintCount={ownedBlueprints.length}
         coupons={coupons}
         gameMode={gameMode || 'STORY'}
@@ -938,22 +1407,6 @@ export default function App() {
         )}
         {activeBossType === 'ERROR' && (
           <div className="absolute inset-0 pointer-events-none z-10 bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.09)_0%,rgba(6,182,212,0.08)_65%,transparent_100%)] transition-opacity duration-1000" />
-        )}
-        {/* Rank Mode Timeattack Widget */}
-        {gameMode === 'RANK' && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fade-in">
-            <div className="bg-slate-900/90 border border-amber-500/40 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-              <div className="text-left">
-                <div className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">
-                  별빛 보스전 타임어택
-                </div>
-                <div className="text-lg sm:text-xl font-black text-white tabular-nums tracking-wider font-mono">
-                  {rankElapsed.toFixed(2)}s
-                </div>
-              </div>
-            </div>
-          </div>
         )}
 
         {/* Brawl Mode Timeline Gauge */}
@@ -1027,6 +1480,8 @@ export default function App() {
             isBlueprintSelectionOpen ||
             isBlueprintInventoryOpen ||
             isRankingOpen ||
+            isAdminCodeOpen ||
+            isUltimatePadOpen ||
             gameMode === null
           }
           playerClass={playerClass || 'ASSASSIN'}
@@ -1038,11 +1493,21 @@ export default function App() {
             setRankClearTime(clearSec);
             setRankElapsed(clearSec);
           }}
+          onUpdateHardcoreTime={setHardcoreElapsed}
+          onHardcoreCleared={(clearSec) => {
+            setHardcoreClearTime(clearSec);
+            setHardcoreElapsed(clearSec);
+          }}
           dashTrigger={dashTrigger}
+          ultimateTrigger={ultimateTrigger}
           onUpdateDashCooldown={(remaining, total) => {
             setDashCdRemaining(remaining);
             setDashCdTotal(total);
           }}
+          isMobileMode={isMobileMode}
+          adminSettings={adminSettings}
+          brawlSetTimeTrigger={brawlSetTimeTrigger}
+
         />
 
         {/* HUD Overlay */}
@@ -1064,10 +1529,10 @@ export default function App() {
           onUseSkill={(skillId) => {
             const skill = acquiredSkills.find((s) => s.id === skillId);
             if (skill && skill.currentCooldown <= 0) {
-              setActiveSkillTrigger(skillId);
+              queueSkillTrigger(skillId);
               setAcquiredSkills((prev) =>
                 prev.map((s) =>
-                  s.id === skillId ? { ...s, currentCooldown: s.definition.cooldown || 5 } : s
+                  s.id === skillId ? { ...s, currentCooldown: getEffectiveSkillCooldown(s.definition) } : s
                 )
               );
             }
@@ -1082,13 +1547,53 @@ export default function App() {
           onDash={() => setDashTrigger((t) => t + 1)}
           dashCdRemaining={dashCdRemaining}
           dashCdTotal={dashCdTotal}
+          equippedUltimate={equippedUltimate}
+          ultimateCdRemaining={ultimateCdRemaining}
+          ultimateCdTotal={ultimateCdTotal}
+          onTriggerUltimate={handleTriggerUltimate}
+          onOpenUltimatePad={equippedUltimate ? undefined : () => setIsUltimatePadOpen(true)}
           gameMode={gameMode || 'STORY'}
           activeSynergies={activeSynergies}
-          onOpenBlueprints={() => setIsBlueprintInventoryOpen(true)}
+          onOpenBlueprints={() => {
+            if (gameMode === 'BRAWL') {
+              const nextMinuteTarget = Math.min(6, Math.floor(brawlElapsed / 60) + 1);
+              setBrawlBpOpenCount((prev) => {
+                const next = prev + 1;
+                if (next >= 10) {
+                  setBrawlSetTimeTrigger({ targetMinute: nextMinuteTarget, id: Date.now() });
+                  sound.playLevelUp?.();
+                  addNotification(
+                    `⏩ [비기] 설계도 10회 완성! ${nextMinuteTarget === 6 ? '6분(보스 총공격)' : `${nextMinuteTarget}분`}으로 시간 도약!`,
+                    '⏳',
+                    'cyan'
+                  );
+                  return 0;
+                } else {
+                  addNotification(
+                    `📜 설계도 조작: ${next}/10회 (10회 시 ${nextMinuteTarget === 6 ? '6분(보스)' : `${nextMinuteTarget}분`} 워프)`,
+                    '⚡',
+                    'amber'
+                  );
+                  return next;
+                }
+              });
+            }
+            setIsBlueprintInventoryOpen(true);
+          }}
+          hardcoreElapsed={hardcoreElapsed}
+          rankElapsed={rankElapsed}
+          isMobileMode={isMobileMode}
+          onToggleMobileMode={() => setIsMobileMode((prev) => !prev)}
         />
 
         {/* Wave Banner Announcement */}
-        {gameMode !== 'BRAWL' && gameMode !== 'HARDCORE' && <WaveBanner waveInfo={currentWaveConfig} visible={showWaveBanner} />}
+        {gameMode !== 'BRAWL' && gameMode !== 'HARDCORE' && (
+          <WaveBanner
+            waveInfo={activeWaveConfig}
+            visible={showWaveBanner}
+            isRank={gameMode === 'RANK'}
+          />
+        )}
 
         {/* Level Up & Resistance Random Stat Notifications */}
         <div
@@ -1133,6 +1638,9 @@ export default function App() {
         choices={skillChoices}
         onSelectSkill={handleSelectSkill}
         remainingPicks={pendingSkillSelections}
+        onAutoPickAll={handleAutoPickAll}
+        onSkip={handleSkipSkillSelection}
+        canSkip={adminSettings.isAdminActive}
       />
 
       <QuestModal
@@ -1157,9 +1665,19 @@ export default function App() {
         bossesKilled={bossesKilled}
         onRestart={handleRestart}
         gameMode={gameMode}
-        clearTime={gameMode === 'RANK' ? (rankClearTime || rankElapsed) : undefined}
+        clearTime={
+          gameMode === 'RANK'
+            ? (rankClearTime || rankElapsed)
+            : gameMode === 'HARDCORE'
+            ? (hardcoreClearTime || hardcoreElapsed)
+            : undefined
+        }
         playerClass={playerClass || undefined}
-        onOpenRanking={() => setIsRankingOpen(true)}
+        isAdminActive={adminSettings.isAdminActive}
+        onOpenRanking={(tab) => {
+          setRankingTab(tab || (gameMode === 'HARDCORE' ? 'HARDCORE' : 'RANK'));
+          setIsRankingOpen(true);
+        }}
       />
 
       <BlueprintSelectionModal
@@ -1195,12 +1713,56 @@ export default function App() {
             setOwnedBlueprints([]);
           }
         }}
-        onOpenRanking={() => setIsRankingOpen(true)}
+        onOpenRanking={(tab) => {
+          setRankingTab(tab || 'RANK');
+          setIsRankingOpen(true);
+        }}
+        onOpenAdminCode={() => setIsAdminCodeOpen(true)}
+        adminSettings={adminSettings}
+        onOpenAdminControl={() => setIsAdminControlOpen(true)}
       />
 
       <RankingModal
         isOpen={isRankingOpen}
         onClose={() => setIsRankingOpen(false)}
+        onOpenAdminCode={() => setIsAdminCodeOpen(true)}
+        initialTab={rankingTab}
+      />
+
+      <AdminCodeModal
+        isOpen={isAdminCodeOpen}
+        onClose={() => setIsAdminCodeOpen(false)}
+        onOpenAdminControl={() => {
+          setIsAdminUnlocked(true);
+          setIsAdminControlOpen(true);
+        }}
+      />
+      <AdminControlModal
+        isOpen={isAdminControlOpen}
+        onClose={() => setIsAdminControlOpen(false)}
+        adminSettings={adminSettings}
+        onUpdateAdminSettings={handleUpdateAdminSettings}
+        onOpenDataAdmin={() => {
+          setIsAdminControlOpen(false);
+          setIsAdminCodeOpen(true);
+        }}
+        isUnlocked={isAdminUnlocked}
+        onUnlockSuccess={() => {
+          setIsAdminUnlocked(true);
+          try {
+            localStorage.setItem('byulbit_admin_unlocked', 'true');
+          } catch (e) {}
+        }}
+        onResetSettings={handleResetAdminSettings}
+        onLockAdmin={handleLockAdmin}
+      />
+
+      <UltimatePadModal
+        isOpen={isUltimatePadOpen}
+        onClose={() => setIsUltimatePadOpen(false)}
+        currentUltimate={equippedUltimate}
+        onEquipUltimate={handleEquipUltimate}
+        canClose={equippedUltimate !== null}
       />
 
       <ClassSelectModal
